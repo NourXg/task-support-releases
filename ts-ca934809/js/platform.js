@@ -732,6 +732,63 @@
     sheet: (sheetModule) => ({ fetchAgents: makeWebFetchAgents(sheetModule) })
   };
 
+  /* --------------------------------------------------------------- overlay */
+
+  /*
+   * The floating top-four window.
+   *
+   * Desktop owns a real always-on-top window. A page cannot, so the app opens a
+   * small popup instead: it stays open beside the work, it is fed the same
+   * payload the desktop window gets, and it redraws on every state push, which
+   * is what makes it live rather than a snapshot.
+   */
+  const overlayChannel = 'BroadcastChannel' in window ? new BroadcastChannel('ts-overlay') : null;
+  let overlayPopup = null;
+
+  function pushOverlayState() {
+    // The popup is reached over the channel, not through the handle: a browser
+    // may hand back null from window.open while still opening the window.
+    if (!overlayChannel) return;
+    invoke('overlay:get-state')
+      .then((payload) => overlayChannel.postMessage({ type: 'state', payload }))
+      .catch(() => {});
+  }
+
+  function webShowOverlay() {
+    if (!overlayPopup || overlayPopup.closed) {
+      overlayPopup = window.open(
+        'overlay.html',
+        'taskSupportTopFour',
+        'popup=yes,width=340,height=440,resizable=yes,scrollbars=no'
+      );
+      if (!overlayPopup && !('BroadcastChannel' in window)) {
+        return { ok: false, error: 'The browser blocked the top-four window. Allow pop-ups for this site and try again.' };
+      }
+      setTimeout(pushOverlayState, 400);
+    } else {
+      overlayPopup.focus();
+    }
+    setTimeout(pushOverlayState, 1200);
+    return { ok: true };
+  }
+
+  function webHideOverlay() {
+    if (overlayPopup && !overlayPopup.closed) overlayPopup.close();
+    overlayPopup = null;
+    return { ok: true };
+  }
+
+  if (overlayChannel) {
+    overlayChannel.onmessage = (event) => {
+      const message = event.data || {};
+      if (message.type === 'hello') pushOverlayState();
+      if (message.type === 'closed') overlayPopup = null;
+    };
+  }
+
+  // Every state push also refreshes the popup, so its numbers move with the app.
+  on('app:state', () => pushOverlayState());
+
   /* ----------------------------------------------------------- the bridge */
 
   const invoke = (channel, ...args) => {
@@ -746,16 +803,23 @@
 
   window.__TS_INVOKE = invoke;
 
+  const call = (channel, ...args) => {
+    if (channel === 'overlay:show') return Promise.resolve(webShowOverlay());
+    if (channel === 'overlay:hide') return Promise.resolve(webHideOverlay());
+    if (channel === 'overlay:get-state') return invoke(channel, ...args);
+    return invoke(channel, ...args);
+  };
+
   window.taskSupport = {
     getState: () => invoke('app:get-state'),
     refresh: () => invoke('app:refresh'),
     saveSettings: (patch) => invoke('settings:save', patch),
     confirmIdentity: (id, name, campaign) => invoke('identity:confirm', { id, name, campaign }),
     onAchievementUnlocked: (handler) => on('achievement:unlocked', handler),
-    getOverlayState: () => invoke('overlay:get-state'),
+    getOverlayState: () => call('overlay:get-state'),
     onOverlayState: (handler) => on('overlay:state', handler),
-    hideOverlay: () => invoke('overlay:hide'),
-    showOverlay: () => invoke('overlay:show'),
+    hideOverlay: () => call('overlay:hide'),
+    showOverlay: () => call('overlay:show'),
     unlockSupporter: (supporterId) => invoke('lock:unlock', supporterId),
     startBreak: (id) => invoke('break:start', id),
     setBreakTimes: (times) => invoke('breaks:set-times', times),
@@ -804,17 +868,11 @@
     note.className = 'hint web-note';
     note.id = 'web-note';
     note.textContent =
-      'Web version: the floating top-four window and the tray icon are desktop only, so they are off here. Everything else on this page works the same as the desktop app. Your data stays in this browser on this device.';
+      'Web version: the top four opens as a small separate window you can keep beside your work. The tray icon is desktop only. Everything else on this page works the same as the desktop app. Your data stays in this browser on this device.';
     if (select) {
-      select.disabled = true;
-      select.title = 'The floating window is desktop only';
       const host = select.closest('div') || select.parentElement;
       if (host) host.appendChild(note);
       else select.parentElement.appendChild(note);
-    }
-    if (toggle) {
-      toggle.disabled = true;
-      toggle.title = 'The floating window is desktop only';
     }
 
     // Install, and where the data lives. Both live next to the desktop-only note
