@@ -27,7 +27,7 @@
   // A page has no process, so give it the smallest one that satisfies it.
   window.process = window.process || { argv: [], env: {}, platform: 'browser', pid: 1, versions: {} };
 
-  const VERSION = window.__TS_VERSION || '0.4.2';
+  const VERSION = window.__TS_VERSION || "0.4.3";
   const FS_KEY = 'ts-vfs-v1';
 
   /* ------------------------------------------------------------ event bus */
