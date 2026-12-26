@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self' https://docs.google.com; img-src 'self' data:; connect-src 'self'"
+    />
+    <title>Task Support</title>
+    <meta name="color-scheme" content="dark light" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0f0f0f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="direction8.css" />
+  </head>
+  <body class="state-normal d8">
+    <!--
+      LOGO DROP-IN POINT
+      Save the company logo as src/renderer/assets/logo.png (about 26-32px tall, transparent).
+      The app shows it and hides the "Task Support" wordmark.
+    -->
+    <header class="topnav">
+      <div class="brand">
+        <img id="brand-logo" class="brand-logo" src="assets/logo.png" alt="" hidden />
+        <span id="brand-wordmark" class="wordmark">Task Support</span>
+      </div>
+
+      <nav class="nav" aria-label="Main">
+        <button id="tab-dashboard" class="nav-item active" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z" /></svg>
+          Dashboard
+        </button>
+        <button id="tab-offers" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z" /></svg>
+          Offers
+        </button>
+        <button id="tab-log" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 4v2h10V7H7Zm0 4v2h10v-2H7Zm0 4v2h6v-2H7Z" /></svg>
+          Log
+        </button>
+        <button id="tab-breaks" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Zm1-13h-2v6l5 3 1-1.7-4-2.3Z" /></svg>
+          Breaks
+        </button>
+        <button id="tab-settings" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9.4 4a7.4 7.4 0 0 1-.1 1.2l2 1.6-2 3.4-2.4-1a7.5 7.5 0 0 1-2 1.2l-.4 2.6h-4l-.4-2.6a7.5 7.5 0 0 1-2-1.2l-2.4 1-2-3.4 2-1.6a7.4 7.4 0 0 1 0-2.4l-2-1.6 2-3.4 2.4 1a7.5 7.5 0 0 1 2-1.2l.4-2.6h4l.4 2.6a7.5 7.5 0 0 1 2 1.2l2.4-1 2 3.4-2 1.6c.1.4.1.8.1 1.2Z" /></svg>
+          Settings
+        </button>
+        <button id="tab-floor" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3V5Zm0 6h18v2H3v-2Zm0 6h12v2H3v-2Z" /></svg>
+          Floor
+        </button>
+        <button id="tab-ledger" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 1.5V8h4.5L14 3.5ZM8 11v2h8v-2H8Zm0 4v2h8v-2H8Z" /></svg>
+          Ledger
+        </button>
+        <button id="tab-achievements" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 9.2 7.6 3 8.5l4.5 4.4-1 6.2L12 16.2l5.5 2.9-1-6.2L21 8.5l-6.2-.9L12 2Z" /></svg>
+          Achievements
+          <span id="achievements-dot" class="nav-dot hidden" aria-label="new"></span>
+        </button>
+        <span class="nav-sep"></span>
+        <button id="leaders-toggle" class="nav-item" type="button" title="Top four">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h4V9H4v10Zm6 0h4V5h-4v14Zm6 0h4v-7h-4v7Z" /></svg>
+          Top 4
+        </button>
+        <button id="refresh-btn" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z" /></svg>
+          Refresh
+        </button>
+      </nav>
+
+      <div class="nav-right">
+        <button id="sound-toggle" class="chip chip-btn" type="button" title="Toggle sounds">Sound: on</button>
+        <span id="version-chip" class="chip">v0.2.1</span>
+        <button id="update-check" class="chip chip-btn" type="button" title="Check for updates now">Check now</button>
+        <span id="update-badge" class="chip">Auto-update: not configured</span>
+      </div>
+    </header>
+
+    <div id="identity-gate" class="identity-gate hidden">
+      <div class="identity-gate-card">
+        <img class="gate-logo" src="assets/logo.png" alt="TANIS" />
+        <h1>Which agent is this?</h1>
+        <p class="hint">Type your agent number. The sheet confirms the name before the dashboard opens.</p>
+        <div class="gate-row">
+          <input id="gate-number" type="text" inputmode="numeric" autocomplete="off" placeholder="Agent number" />
+          <button id="gate-lookup" class="btn primary">Look up</button>
+        </div>
+        <button id="gate-continue" class="btn gate-continue" type="button">Continue</button>
+        <div id="gate-result" class="gate-result hidden">
+          <p id="gate-name" class="gate-name">—</p>
+          <div class="gate-actions">
+            <button id="gate-yes" class="btn primary">Yes, that's me</button>
+            <button id="gate-no" class="btn">Not me</button>
+          </div>
+        </div>
+        <div id="gate-campaign" class="gate-campaign hidden">
+          <p class="hint">This number is on more than one campaign tonight. Which one are you working?</p>
+          <div id="gate-campaign-options" class="gate-campaign-options"></div>
+        </div>
+        <p id="gate-error" class="gate-error hidden"></p>
+      </div>
+    </div>
+
+    <div id="refresh-line" class="refresh-line hidden" role="progressbar" aria-label="Refreshing"></div>
+    <div id="stale-banner" class="stale-banner hidden" role="alert">
+      <span id="stale-age" class="stale-age">updated —</span>
+      <strong id="stale-title">These numbers are not live</strong>
+      <span id="stale-detail">The sheet has not updated.</span>
+    </div>
+
+    <div id="identity-warning" class="identity-warning hidden" role="alert">
+      <strong id="identity-warning-title">Your number is not on the sheet</strong>
+      <span id="identity-warning-detail"></span>
+    </div>
+
+    <div class="stars" aria-hidden="true"></div>
+    <div class="shooting-star" aria-hidden="true"></div>
+
+    <div id="toasts" class="lane" aria-live="polite" aria-atomic="false"></div>
+
+    <!-- The one moment allowed to take the screen: logout risk. -->
+    <div id="risk-popup" class="risk-popup hidden" role="alertdialog" aria-modal="false" aria-labelledby="risk-title">
+      <div id="risk-scrim" class="risk-scrim"></div>
+      <div id="risk-panel" class="risk-panel" role="document">
+        <div id="risk-rule" class="risk-rule"></div>
+        <p class="risk-kicker">Logout risk</p>
+        <h2 id="risk-title"><span id="risk-name">—</span> <span id="risk-id" class="risk-id">—</span></h2>
+        <div class="risk-grid">
+          <div class="risk-cell">
+            <span class="label">Short of target</span>
+            <b id="risk-gap">$0.00</b>
+          </div>
+          <div class="risk-cell">
+            <span class="label">Window left</span>
+            <b id="risk-minutes">—</b>
+          </div>
+        </div>
+        <p id="risk-offer" class="risk-hint">Send the offer that closes the gap.</p>
+        <div class="risk-actions">
+          <button id="risk-primary" class="btn primary" type="button">Send the offer</button>
+          <button id="risk-snooze" class="btn" type="button">Snooze 2 min</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The spotlight for a rescue: dims the window, never blocks it. -->
+    <div id="spotlight" class="spotlight hidden"></div>
+
+    <!-- The top four, on their own panel so the dashboard stays readable. -->
+    <aside id="leaders-panel" class="leaders-panel" aria-label="Top four" aria-hidden="true">
+      <div class="leaders-head">
+        <h2>Top four</h2>
+        <button id="leaders-close" class="btn" type="button">Close</button>
+      </div>
+      <ol id="leaders-list" class="leaders-list"></ol>
+      <div id="leaders-own" class="leaders-own"></div>
+    </aside>
+
+    <main class="page">
+      <!-- ===================== DASHBOARD ===================== -->
+      <section id="view-dashboard" class="view">
+        <section class="greet card">
+          <div class="greet-left">
+            <p class="label">On shift</p>
+            <h1 id="greet-name">Hi —</h1>
+            <div id="identity-confirm" class="identity-confirm hidden">
+              <span id="identity-confirm-text">Is this you?</span>
+              <button id="identity-yes" class="btn primary">Yes, that's me</button>
+              <button id="identity-no" class="btn">Change number</button>
+            </div>
+          </div>
+          <div class="greet-right">
+            <span id="risk-chip" class="chip risk-chip">Nobody at risk</span>
+            <button id="float-toggle" class="chip chip-btn" type="button" title="The floating top-four window">Top four: hidden</button>
+            <span id="greet-number" class="chip">no agent number</span>
+            <span id="shift-phase" class="phase-pill normal">—</span>
+            <span id="shift-elapsed" class="hint">—</span>
+          </div>
+        </section>
+
+        <section id="priority-card" class="card priority hidden">
+          <div class="card-head">
+            <h2>High priority</h2>
+            <span id="priority-meta" class="hint"></span>
+          </div>
+          <ul id="priority-list" class="priority-list"></ul>
+        </section>
+
+        <section class="dash-row">
+          <article class="card shift-card">
+            <div class="card-head">
+              <h2>Shift</h2>
+              <span class="hint">4:00 PM → 1:00 AM</span>
+            </div>
+            <div class="shift-body">
+              <div class="window-bar"><div id="window-fill" class="window-fill"></div></div>
+              <div class="window-caption">
+                <span id="window-left">—</span>
+                <span id="window-login">—</span>
+              </div>
+              <div class="chip-row">
+                <span id="badge-chip" class="badge-chip hidden">No badge yet</span>
+                <span id="streak-chip" class="badge-chip hidden">Streak 0</span>
+                <span id="percentile-chip" class="badge-chip">—</span>
+                <span class="badge-chip soon" title="Rewards are not built yet">Rewards · coming soon</span>
+              </div>
+              <p id="next-break" class="next-break">—</p>
+            </div>
+          </article>
+
+          <article class="card identity">
+            <p class="label">Your agent <span id="rank-chip" class="chip rank-chip">Rank —</span></p>
+            <div class="number-row">
+              <input id="own-id" class="number-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Agent number" aria-label="Your agent number" />
+              <button id="own-copy" class="copy-btn" type="button" title="Copy your agent number">Copy</button>
+            </div>
+            <p id="own-name" class="agent-name">—</p>
+            <p id="own-meta" class="agent-meta">Type your agent number to load your name</p>
+            <div class="target-wrap">
+              <div class="gap-row">
+                <span id="own-gap" class="gap-figure" aria-live="off">$50.00</span>
+                <span id="own-gap-label" class="gap-label">to go</span>
+              </div>
+              <div class="target-bar"><div id="own-target-fill" class="target-fill"></div></div>
+              <div class="target-caption">
+                <span id="own-target-text">$0 of $50</span>
+                <span id="own-target-state" class="hint">—</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card identity">
+            <p class="label">Supporter</p>
+            <div class="number-row">
+              <input id="supporter-id" class="number-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Agent number" aria-label="Supporter agent number" />
+            </div>
+            <p id="supporter-name" class="agent-name">—</p>
+            <p id="supporter-meta" class="agent-meta">Enter the agent supporting you</p>
+            <div class="supporter-actions">
+              <button id="unlock-btn" class="btn btn-gold" type="button">Unlock offers</button>
+              <span id="lock-state" class="lock-state">Locked</span>
+            </div>
+            <p id="supporter-message" class="supporter-message hidden">—</p>
+          </article>
+        </section>
+
+        <section class="dash-lists">
+          <article class="card">
+            <div class="card-head"><h2>Top 5 by profit</h2></div>
+            <ol id="top-profit" class="rank-list"></ol>
+          </article>
+          <article class="card">
+            <div class="card-head"><h2>Closest to logout</h2><span class="hint">below $50</span></div>
+            <ol id="closest-list" class="rank-list"></ol>
+          </article>
+        </section>
+      </section>
+
+      <!-- ===================== OFFERS ===================== -->
+      <section id="view-offers" class="view hidden">
+        <section class="offers-head card">
+          <div class="client-field">
+            <p class="label">Client</p>
+            <input id="client-name" class="client-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type the client's name or ID to light the offers up" />
+          </div>
+          <div class="offers-head-right">
+            <span id="offers-supporter" class="chip">Supporter: —</span>
+            <span id="offers-lock" class="lock-state">Locked</span>
+            <button id="offers-lock-btn" class="btn" type="button">Unlock on dashboard</button>
+          </div>
+        </section>
+
+        <section class="xp-card card">
+          <div class="xp-head">
+            <span id="xp-title">XP for —</span>
+            <span id="xp-value" class="xp-value">$0.00 / $50</span>
+          </div>
+          <div class="xp-bar"><div id="xp-fill" class="xp-fill"></div></div>
+          <div class="xp-foot">
+            <span id="xp-count" class="hint">No client yet</span>
+            <button id="offers-submit" class="btn btn-gold" type="button">Submit to log</button>
+            <button id="finish-export" class="btn btn-gold hidden" type="button">Export the finished report</button>
+          </div>
+          <p id="xp-note" class="hint xp-note">The XP bar fills with every offer you tick as done. At $50 the work for this agent is finished and the export opens: their clients, the offers and the times. Offers that pay later stay locked until they pay.</p>
+        </section>
+
+        <section class="offers-grid-wrap card">
+          <div class="card-head">
+            <h2>Offers</h2>
+            <span id="offers-meta" class="hint"></span>
+          </div>
+          <div id="offers-locked-banner" class="lock-bar">
+            <svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm0 2a3 3 0 0 1 3 3v2H9V7a3 3 0 0 1 3-3Zm0 10a2 2 0 0 1 1 3.7V19h-2v-1.3A2 2 0 0 1 12 14Z" /></svg>
+            <div class="lock-text">
+              <strong id="offers-lock-title">Offers are locked</strong>
+              <span id="offers-lock-message">Enter your supporter's number on the dashboard to unlock the same-day offers.</span>
+            </div>
+          </div>
+          <div id="offers-grid" class="offers-grid"></div>
+        </section>
+      </section>
+
+      <!-- ===================== LOG ===================== -->
+      <section id="view-log" class="view hidden">
+        <section class="card unlocks-card">
+          <div class="card-head"><h2>Supporter unlocks</h2><span class="hint">who opened the offers, and when</span></div>
+          <ul id="unlock-log" class="unlock-log"><li class="hint">No unlocks yet this shift.</li></ul>
+        </section>
+
+        <section class="log-top">
+          <article class="card entry-card">
+            <div class="card-head">
+              <h2>Client submission</h2>
+              <span class="hint">Tick the offers taken, then add the client</span>
+            </div>
+            <form id="log-form" class="entry-form" autocomplete="off">
+              <div class="entry-fields">
+                <label class="field">
+                  <span>Customer name / ID</span>
+                  <input id="log-name" type="text" placeholder="Marcus Bell / 4482" />
+                </label>
+                <label class="field">
+                  <span>Phone / number</span>
+                  <input id="log-phone" type="text" placeholder="+1 305 555 0142" />
+                </label>
+                <label class="field field-small">
+                  <span>Custom ($)</span>
+                  <input id="log-custom" type="text" inputmode="decimal" placeholder="0" />
+                </label>
+                <label class="field field-wide">
+                  <span>Notes</span>
+                  <input id="log-notes" type="text" placeholder="optional" />
+                </label>
+              </div>
+              <div id="log-offers" class="offer-checks"></div>
+              <div class="entry-foot">
+                <div id="entry-totals" class="entry-totals"></div>
+                <button id="log-add" class="btn btn-gold" type="button">Add client</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card target-card">
+            <div class="card-head">
+              <h2>Time to $50</h2>
+              <span class="hint">kept by the app</span>
+            </div>
+            <div class="target-body">
+              <p id="target-big" class="target-big">Not reached yet</p>
+              <p id="target-sub" class="hint">The workbook's Daily Log has no column for this.</p>
+              <p id="supporter-target" class="hint">—</p>
+            </div>
+          </article>
+        </section>
+
+        <article class="card log-card">
+          <div class="card-head">
+            <h2>Daily log</h2>
+            <span id="log-meta" class="hint"></span>
+            <button id="export-workbook" class="btn" type="button">Export workbook</button>
+            <button id="export-report" class="btn" type="button">Export report</button>
+          </div>
+          <div class="table-scroll">
+            <table id="log-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Customer name / ID</th>
+                  <th>Phone</th>
+                  <th class="col-offers">Offers completed</th>
+                  <th class="num">Count</th>
+                  <th class="num">Same day</th>
+                  <th class="num">Next day</th>
+                  <th class="num">2+ days</th>
+                  <th class="num">Total</th>
+                  <th class="num">Custom</th>
+                  <th>Reached $50</th>
+                  <th class="num">To $50</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="log-rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ===================== BREAKS ===================== -->
+      <section id="view-breaks" class="view hidden">
+        <section class="card breaks-card">
+          <div class="card-head">
+            <h2>Your breaks</h2>
+            <span id="breaks-meta" class="hint">Short 15 · Lunch 30 · Short 15 — the times are yours</span>
+          </div>
+          <ul id="breaks-list" class="breaks-list"></ul>
+        </section>
+
+        <section class="dash-lists">
+          <article class="card">
+            <div class="card-head"><h2>Running</h2><span id="running-meta" class="hint">—</span></div>
+            <div class="target-body">
+              <p id="running-big" class="target-big">No break running</p>
+              <div class="break-bar"><div id="break-bar-fill" class="break-bar-fill"></div></div>
+              <p id="running-note" class="hint">Start a break from its row above.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-head"><h2>Overruns</h2><span id="overrun-meta" class="hint">—</span></div>
+            <ul id="break-log" class="break-log break-log-wide"></ul>
+          </article>
+        </section>
+      </section>
+
+      <!-- ===================== SETTINGS ===================== -->
+      <section id="view-settings" class="view hidden">
+        <section class="card">
+          <div class="card-head"><h2>Settings</h2><span class="hint">Saved on this machine</span></div>
+          <div class="settings-grid">
+            <label class="field">
+              <span>Theme</span>
+              <select id="set-theme">
+                <option value="christmas">Christmas</option>
+                <option value="black">Black</option>
+                <option value="white">White</option>
+                <option value="tanis">Tanis</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Sound</span>
+              <select id="set-sound">
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Volume</span>
+              <input id="set-volume" type="range" min="0" max="100" step="5" value="50" />
+            </label>
+            <div class="field sound-test">
+              <span>Test the sounds</span>
+              <div class="sound-test-row">
+                <button class="btn sound-test-btn" type="button" data-cue="unlock">Unlock</button>
+                <button class="btn sound-test-btn" type="button" data-cue="breakSoon">Break soon</button>
+                <button class="btn sound-test-btn" type="button" data-cue="target">Target</button>
+                <button class="btn sound-test-btn" type="button" data-cue="error">Error</button>
+                <button class="btn sound-test-btn" type="button" data-cue="bell">Christmas bell</button>
+              </div>
+              <span id="sound-test-note" class="hint">These play even when sounds are off, so the device and the volume can be checked.</span>
+            </div>
+            <div class="field">
+              <span>Top four window</span>
+              <select id="set-overlay">
+                <option value="off">Hidden</option>
+                <option value="on">Floating on the desktop</option>
+              </select>
+              <span class="hint">Stays visible when this window is minimised. Drag it anywhere; it remembers where you put it.</span>
+            </div>
+            <div class="field">
+              <span>Your data</span>
+              <button id="set-backup" class="btn" type="button">Export a backup</button>
+              <span id="backup-note" class="hint">One file with your history, your ledger and your achievements. It can be restored with the same app.</span>
+            </div>
+            <div class="field">
+              <span>Reduce motion</span>
+              <select id="set-motion">
+                <option value="full">Full motion</option>
+                <option value="reduced">Reduced motion</option>
+              </select>
+              <span class="hint">Reduced motion keeps every change visible as a still highlight, with no movement.</span>
+            </div>
+            <label class="field">
+              <span>Notifications</span>
+              <select id="set-notifications">
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Your agent number</span>
+              <div class="setting-line">
+                <input id="set-own" type="text" inputmode="numeric" placeholder="114065" />
+                <button id="set-switch-user" class="btn" title="Clear the identity so another agent can sign in on this laptop">Switch user</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>Supporter number</span>
+              <input id="set-supporter" type="text" inputmode="numeric" placeholder="114106" />
+            </label>
+            <label class="field">
+              <span>Shift start</span>
+              <input id="set-shift" type="time" value="16:00" />
+            </label>
+            <label class="field">
+              <span>Export folder</span>
+              <input id="set-export" type="text" placeholder="Documents (default)" />
+            </label>
+            <div class="field">
+              <span>Update</span>
+              <div class="setting-line">
+                <strong id="set-version">v—</strong>
+                <button id="set-check" class="btn" type="button">Check now</button>
+              </div>
+              <span id="set-update-meta" class="hint">—</span>
+            </div>
+          </div>
+          <p id="settings-note" class="hint settings-foot">
+            <span>Changes save as you make them.</span>
+            <strong class="settings-credit">Ali Yousef ©</strong>
+          </p>
+        </section>
+      </section>
+
+      <!-- ===================== FLOOR ===================== -->
+      <section id="view-floor" class="view hidden">
+        <article class="card table-card">
+          <div class="card-head">
+            <h2>Floor</h2>
+            <span id="table-meta" class="hint"></span>
+          </div>
+          <div class="table-scroll">
+            <table id="agent-table">
+              <thead>
+                <tr>
+                  <th class="col-name">Agent</th>
+                  <th class="col-id">ID</th>
+                  <th class="num">Revenue</th>
+                  <th class="num">Cost</th>
+                  <th class="num">Profit</th>
+                  <th class="num">Rev/hr</th>
+                  <th class="num">Login hrs</th>
+                  <th class="num">Sales</th>
+                  <th class="num">Offers/hr</th>
+                  <th class="col-perf">Performance</th>
+                  <th class="col-campaign">Campaign</th>
+                </tr>
+              </thead>
+              <tbody id="agent-rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section id="view-achievements" class="view hidden">
+        <article class="card achievements-card">
+          <div class="card-head">
+            <h2>Achievements</h2>
+            <span id="achievements-meta" class="hint"></span>
+          </div>
+          <div id="achievements-grid" class="achievements-grid"></div>
+        </article>
+      </section>
+
+      <section id="view-ledger" class="view hidden">
+        <article class="card ledger-card">
+          <div class="card-head">
+            <h2>Ledger</h2>
+            <span id="ledger-cycle" class="hint"></span>
+          </div>
+          <div id="ledger-body" class="ledger-body"></div>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <span id="status-line" class="status">Loading…</span>
+        <span id="footer-update" class="hint">Sheet: —</span>
+        <span class="hint credits">Ali Yousef © · <span id="credits-version">v—</span>
+          · <a href="#" id="update-log-link" class="link">update log</a></span>
+        <span class="hint">Display only · this app never logs an agent out</span>
+      </footer>
+      <div id="demo-state" hidden></div>
+    </main>
+
+    <script src="js/xlsx.full.min.js"></script>
+    <script src="js/assets-inline.js"></script>
+    <script src="js/platform.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/web.js"></script>
+    <script src="motion.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>
