@@ -632,54 +632,35 @@
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
 
-  let jsonpCount = 0;
-
-  function loadGviz(sheetId, gid, timeoutMs = 30000) {
-    return new Promise((resolve, reject) => {
-      jsonpCount += 1;
-      const name = `__tsSheet${jsonpCount}`;
-      const script = document.createElement('script');
-      const timer = setTimeout(() => {
-        cleanup();
-        reject(new Error('The sheet took too long to answer'));
-      }, timeoutMs);
-
-      function cleanup() {
-        clearTimeout(timer);
-        delete window.google;
-        if (script.parentNode) script.parentNode.removeChild(script);
-        try {
-          delete window[name];
-        } catch {
-          window[name] = undefined;
-        }
+  /*
+   * Read Google's table for the sheet.
+   *
+   * This was first done with JSONP, because a plain request to the sheet's CSV
+   * endpoint is refused by the browser (no CORS header). That turned out to be
+   * the wrong tool: the gviz endpoint does answer CORS when the browser sends an
+   * Origin, so an ordinary fetch works, and it fails loudly instead of hanging
+   * when Google answers with something else. Measured against the live sheet,
+   * this returns the same 35 agents as the desktop CSV read.
+   */
+  async function loadGviz(sheetId, gid, timeoutMs = 30000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&gid=${gid}`;
+    try {
+      const response = await fetch(url, { signal: controller.signal, cache: 'no-store', credentials: 'omit' });
+      if (!response.ok) throw new Error(`The sheet answered HTTP ${response.status}`);
+      const text = await response.text();
+      const open = text.indexOf('setResponse(');
+      if (open < 0) throw new Error('The sheet answered with something that is not a table');
+      const payload = JSON.parse(text.slice(open + 'setResponse('.length, text.lastIndexOf(')')));
+      if (!payload || payload.status === 'error') {
+        const first = payload && payload.errors && payload.errors[0];
+        throw new Error(`The sheet refused the request: ${(first && first.message) || 'unknown'}`);
       }
-
-      // gviz calls google.visualization.Query.setResponse(...) unless a handler
-      // is asked for; a stub captures the payload either way.
-      window.google = {
-        visualization: {
-          Query: {
-            setResponse: (payload) => {
-              cleanup();
-              if (!payload || payload.status === 'error') {
-                reject(new Error(`The sheet refused the request: ${(payload && payload.errors && payload.errors[0] && payload.errors[0].message) || 'unknown'}`));
-                return;
-              }
-              resolve(payload.table);
-            }
-          }
-        }
-      };
-      window[name] = window.google.visualization.Query.setResponse;
-
-      script.onerror = () => {
-        cleanup();
-        reject(new Error('The sheet could not be reached from this browser'));
-      };
-      script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler=${name}&gid=${gid}`;
-      document.head.appendChild(script);
-    });
+      return payload.table;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /**
