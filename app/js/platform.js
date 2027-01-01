@@ -171,6 +171,13 @@
     },
     readFileSync: (p, enc) => {
       const n = normalise(p);
+      // The deployment config (the sheet's address) is not in the source tree, and a
+      // page cannot read a file next to the code. The build writes the handful of
+      // values the app needs into the page, and they are served here as the file the
+      // engine expects to find beside itself.
+      if (/sheet-config\.json$/.test(n) && window.__TS_SHEET_CONFIG) {
+        return JSON.stringify(window.__TS_SHEET_CONFIG);
+      }
       if (n in files) return files[n];
       if (window.__TS_ASSETS && window.__TS_ASSETS[n] !== undefined) {
         const base64 = window.__TS_ASSETS[n];
