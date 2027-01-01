@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TANIS OS · live</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+      :root {
+        --page: #0b0b0d;
+        --card: #131316;
+        --line: rgba(255, 255, 255, .10);
+        --text: #f2f2f4;
+        --muted: #9a9aa2;
+        --gold: #f2d16b;
+        --silver: #cdd5e0;
+        --bronze: #cd895c;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        background: radial-gradient(1200px 600px at 20% -10%, #1a1420 0%, var(--page) 60%);
+        color: var(--text);
+        font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+        padding: 18px;
+      }
+      header {
+        display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      h1 { font-size: 15px; letter-spacing: .22em; text-transform: uppercase; margin: 0; color: var(--gold); }
+      .stamp { font-size: 12px; color: var(--muted); }
+      .stamp b { color: var(--text); font-weight: 600; }
+      .grid { display: grid; gap: 14px; grid-template-columns: minmax(240px, 320px) 1fr; align-items: start; }
+      @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+      .card {
+        background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+        padding: 14px 16px;
+      }
+      .card h2 {
+        font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+        color: var(--muted); margin: 0 0 10px; font-weight: 600;
+      }
+      .clock { display: grid; gap: 10px; }
+      .clock-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .clock-city { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+      .clock-time { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+      .clock-time small { font-size: 12px; color: var(--muted); margin-left: 4px; }
+      .clock-day { font-size: 11px; color: var(--muted); }
+      .rows { display: grid; gap: 6px; }
+      .row {
+        display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center;
+        padding: 7px 10px; border-radius: 9px; background: rgba(255, 255, 255, .035);
+      }
+      .row .place { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+      .row .who { display: flex; flex-direction: column; min-width: 0; }
+      .row .who b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .row .who small { font-size: 10.5px; color: var(--muted); }
+      .row .money { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .row.neg .money { color: #e58a8a; }
+      .row.gold { background: rgba(251, 215, 98, .13); }
+      .row.silver { background: rgba(205, 213, 224, .11); }
+      .row.bronze { background: rgba(205, 137, 92, .13); }
+      .row.gold .place { color: var(--gold); }
+      .row.silver .place { color: var(--silver); }
+      .row.bronze .place { color: var(--bronze); }
+      .off { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 20px; padding: 1px 6px; margin-left: 6px; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      button {
+        font: inherit; font-size: 12px; padding: 8px 12px; border-radius: 9px; cursor: pointer;
+        background: rgba(255, 255, 255, .06); color: var(--text);
+        border: 1px solid var(--line);
+      }
+      button:hover { background: rgba(255, 255, 255, .11); }
+      .note { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+      .error { color: #f0b7b7; }
+      .list { max-height: 62vh; overflow: auto; }
+      .list .row { background: transparent; }
+      .list .row:nth-child(odd) { background: rgba(255, 255, 255, .025); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>TANIS OS</h1>
+      <span class="stamp" id="stamp">reading the sheet…</span>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Time</h2>
+        <div class="clock">
+          <div class="clock-row">
+            <span class="clock-city">Cairo</span>
+            <span class="clock-time" id="cairo">—<small id="cairo-ap"></small></span>
+          </div>
+          <div class="clock-row">
+            <span class="clock-city">US Eastern</span>
+            <span class="clock-time" id="et">—<small id="et-ap"></small></span>
+          </div>
+          <div class="clock-day" id="dayline"></div>
+        </div>
+        <div class="actions">
+          <button id="open-clock" type="button">Clock popup</button>
+          <button id="open-top" type="button">Top four popup</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Top four</h2>
+        <div class="rows" id="top"></div>
+        <p class="note" id="top-note"></p>
+      </div>
+
+      <div class="card" style="grid-column: 1 / -1;">
+        <h2>Ranking</h2>
+        <div class="rows list" id="list"></div>
+      </div>
+    </div>
+
+    <p class="note">
+      Ranked by profit, the same order the desktop app uses. Names, agent numbers and profit only:
+      no login hours and no revenue on this page. The sheet is read straight from Google; nothing is stored.
+    </p>
+
+    <script src="js/sheet.js"></script>
+    <script>
+      (function () {
+        const { SHEET_URL, TARGET, loadAgents } = window.TanisSheet;
+        const el = (id) => document.getElementById(id);
+
+        const fmt = (n) => {
+          const value = Number(n) || 0;
+          return `${value < 0 ? '−' : ''}$${Math.abs(value).toFixed(2)}`;
+        };
+
+        function paintClock() {
+          const now = new Date();
+          const cairoTime = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+          }).formatToParts(now);
+          const etTime = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+          }).formatToParts(now);
+          const put = (parts, id, ap) => {
+            const get = (t) => (parts.find((p) => p.type === t) || {}).value || '';
+            el(id).firstChild.nodeValue = `${get('hour')}:${get('minute')}:${get('second')}`;
+            el(ap).textContent = get('dayPeriod');
+          };
+          put(cairoTime, 'cairo', 'cairo-ap');
+          put(etTime, 'et', 'et-ap');
+          const dayOf = (tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+          const cairoDay = dayOf('Africa/Cairo');
+          const etDay = dayOf('America/New_York');
+          el('dayline').textContent = etDay === cairoDay
+            ? 'Same day in both.'
+            : `Cairo is on ${cairoDay}; Eastern is still on ${etDay}.`;
+        }
+
+        function row(agent, place, tone) {
+          const node = document.createElement('div');
+          node.className = `row${tone ? ` ${tone}` : ''}${Number(agent.profit) < 0 ? ' neg' : ''}`;
+          const p = document.createElement('span');
+          p.className = 'place';
+          p.textContent = place;
+          const who = document.createElement('span');
+          who.className = 'who';
+          const name = document.createElement('b');
+          name.textContent = agent.name || agent.id;
+          const meta = document.createElement('small');
+          meta.textContent = `#${agent.id}${agent.campaign ? ` · campaign ${agent.campaign}` : ''}`;
+          if (agent.offShift) {
+            const off = document.createElement('span');
+            off.className = 'off';
+            off.textContent = 'No shift';
+            meta.appendChild(off);
+          }
+          who.append(name, meta);
+          const money = document.createElement('span');
+          money.className = 'money';
+          money.textContent = fmt(agent.profit);
+          node.append(p, who, money);
+          return node;
+        }
+
+        let latest = [];
+        function paint() {
+          const top = latest.slice(0, 4);
+          const topBox = el('top');
+          topBox.textContent = '';
+          if (!top.length) {
+            const empty = document.createElement('p');
+            empty.className = 'note';
+            empty.textContent = 'No agents on the sheet yet.';
+            topBox.append(empty);
+          }
+          top.forEach((agent, index) => {
+            topBox.append(row(agent, String(index + 1), ['gold', 'silver', 'bronze'][index] || ''));
+          });
+          el('top-note').textContent = top.length
+            ? `${top.length} of ${latest.length} agents · ranked by profit`
+            : '';
+
+          const list = el('list');
+          list.textContent = '';
+          latest.forEach((agent, index) => list.append(row(agent, String(index + 1), '')));
+        }
+
+        async function refresh() {
+          try {
+            const { agents, label, at } = await loadAgents();
+            latest = agents;
+            el('stamp').innerHTML = `Sheet: <b>${label || 'no stamp'}</b> · read ${at.toLocaleTimeString('en-GB')}`;
+            el('stamp').classList.remove('error');
+            paint();
+          } catch (error) {
+            el('stamp').textContent = `The sheet could not be read (${(error && error.message) || error}). The list below is the last good read.`;
+            el('stamp').classList.add('error');
+          }
+        }
+
+        el('open-top').addEventListener('click', () => {
+          window.open('popup.html?view=top', 'tanis-top', 'width=360,height=260,resizable=yes,scrollbars=no');
+        });
+        el('open-clock').addEventListener('click', () => {
+          window.open('popup.html?view=clock', 'tanis-clock', 'width=300,height=170,resizable=yes,scrollbars=no');
+        });
+
+        paintClock();
+        setInterval(paintClock, 1000);
+        refresh();
+        setInterval(refresh, 60 * 1000);
+      })();
+    </script>
+  </body>
+</html>
