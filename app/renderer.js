@@ -2348,15 +2348,19 @@ function renderRankScreen() {
         : `the master sheet could not give the month: ${masterMonth.error}`;
     }
     if (sheetCycle) {
-      sheetCycle.textContent = `The sheet's own cycle could not be read (${masterMonth.error}), so the positive and negative day figures above are unread, not zero.`;
+      sheetCycle.textContent = window.__TS_WEB
+        ? 'The sheet\u2019s own cycle comes from the master workbook, which needs a Google sign-in. This page does not sign in, so the positive and negative day figures above are unread, not zero.'
+        : `The sheet's own cycle could not be read (${masterMonth.error}), so the positive and negative day figures above are unread, not zero.`;
     }
     body.textContent = '';
     const tr = document.createElement('tr');
     const cell = document.createElement('td');
     cell.colSpan = 4;
     cell.textContent = window.__TS_WEB
-      ? `The month comes from the master workbook, and that workbook needs a Google sign-in. This browser page does not sign in, so the month is unread here - that is what the page can reach, not a fault in the app. Nothing here is zero.${masterMonth.error ? ` (${masterMonth.error})` : ''}`
+      ? 'The month comes from the master workbook, which needs a Google sign-in. This page does not sign in, so the month is unread here - not a fault in the app, and nothing here is zero.'
       : `The month is read from the master workbook, and that read did not come back: ${masterMonth.error}. Nothing here is zero - it is unread.`;
+    // The line is a sentence, not a figure: it wraps instead of running off the edge.
+    cell.style.whiteSpace = 'normal';
     tr.appendChild(cell);
     body.appendChild(tr);
     if (empty) empty.classList.add('hidden');
