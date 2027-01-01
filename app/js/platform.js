@@ -50,6 +50,30 @@
   // The page says what it is: the renderer uses this to skip the Google door, which
   // the browser build does not need because it reads the public sheet.
   window.__TS_WEB = true;
+
+  /*
+   * The sheet's CSV endpoint refuses a browser: Google answers it with a redirect to
+   * a host that sends no CORS header, so the read fails and the tab looks empty. The
+   * gviz endpoint answers the same table with CORS, and its CSV is the same rows in
+   * the same order - the app's own parser reads both identically (checked against the
+   * live sales tab: same label, same agents, same offers). So every export-CSV read
+   * of a Google sheet is sent to gviz instead, and the rest of the engine is
+   * untouched.
+   */
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const match = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([^/]+)\/export\?format=csv(?:&gid=(\d+))?/.exec(url);
+      if (match) {
+        const gid = match[2] ? `&gid=${match[2]}` : '';
+        return realFetch(`https://docs.google.com/spreadsheets/d/${match[1]}/gviz/tq?tqx=out:csv${gid}`, init);
+      }
+    } catch {
+      /* a request this wrapper cannot read goes out unchanged */
+    }
+    return realFetch(input, init);
+  };
   const FS_KEY = 'ts-vfs-v1';
 
   /* ------------------------------------------------------------ event bus */
