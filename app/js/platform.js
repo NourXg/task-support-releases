@@ -642,7 +642,35 @@
     xlsx: window.XLSX,
     'electron-updater': { autoUpdater: { on: () => {}, checkForUpdates: () => Promise.resolve(null) } },
     './updater.js': updaterShim,
-    os: { tmpdir: () => '/temp', homedir: () => '/home' }
+    os: { tmpdir: () => '/temp', homedir: () => '/home' },
+    // The engine asks Node for crypto at load time. A page has Web Crypto, but only
+    // the random half of it is usable synchronously, and the rest (sha256, scrypt,
+    // AES) has no browser equivalent in the shape this code calls. So the module
+    // loads, and anything that actually needs those says plainly that the browser
+    // build does not have it - instead of the whole app failing to start.
+    crypto: {
+      randomBytes: (size) => {
+        const bytes = new Uint8Array(Number(size) || 0);
+        crypto.getRandomValues(bytes);
+        return {
+          length: bytes.length,
+          toString: (how) => Array.from(bytes, (b) => String.fromCharCode(b)).join(''),
+          toJSON: () => Array.from(bytes)
+        };
+      },
+      createHash: () => {
+        throw new Error('sha256 is not available in the browser build');
+      },
+      scryptSync: () => {
+        throw new Error('the encrypted history backup is not available in the browser build');
+      },
+      createCipheriv: () => {
+        throw new Error('the encrypted history backup is not available in the browser build');
+      },
+      createDecipheriv: () => {
+        throw new Error('the encrypted history backup is not available in the browser build');
+      }
+    }
   };
 
   /* ------------------------------------------------------ sheet over JSONP */
