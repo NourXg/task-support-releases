@@ -9300,7 +9300,7 @@ function createWindow() {
         if (demoMode === 'breakflow') {
           const before = await run("(async () => { const r = await window.taskSupport.startBreak('short1'); const s = await window.taskSupport.getState(); return JSON.stringify({started: r.started, entries: (s.breaks.entries||[]).length, next: s.breaks.next && s.breaks.next.label, streak: s.streak}); })()");
           console.log('BREAKFLOW first:', before);
-          await run("(async () => { await window.taskSupport.saveSettings({ ownAgentId: '900219' }); return true; })()");
+          await run("(async () => { await window.taskSupport.saveSettings({ ownAgentId: '000000' }); return true; })()");
           await wait(700);
           await run("(() => { const b = document.getElementById('gate-yes'); if (b) b.click(); return true; })()");
           await wait(900);
@@ -9327,7 +9327,7 @@ function createWindow() {
           await wait(1500);
           await run("(() => { document.getElementById('gate-lookup').click(); return true; })()");
           await wait(4000);
-          await run("(async () => { await window.taskSupport.saveSettings({ supportedAgentId: '900219' }); return true; })()");
+          await run("(async () => { await window.taskSupport.saveSettings({ supportedAgentId: '000000' }); return true; })()");
           await wait(2500);
           const first = await run("(async () => { const s = await window.taskSupport.getState(); return JSON.stringify({ risk: s.riskState, stats: s.stats, err: s.sheet && s.sheet.error, agents: (s.agents||[]).length, own: s.own && s.own.name, gate: s.settings && s.settings.ownAgentConfirmedId }); })()");
           console.log('RISKFLOW first', first);
@@ -9473,7 +9473,7 @@ function createWindow() {
           await wait(2400);
           await run(`(() => {
             const input = document.getElementById('supporter-id');
-            input.value = '900219';
+            input.value = '000000';
             input.dispatchEvent(new Event('change', { bubbles: true }));
             return true;
           })()`);
@@ -9507,7 +9507,7 @@ function createWindow() {
           const number = settings.trial
             ? '201101'
             : demoMode === 'unlocked'
-              ? '900219'
+              ? '000000'
               : '900204';
           await run(`(() => {
             const input = document.getElementById('supporter-id');
@@ -9528,7 +9528,7 @@ function createWindow() {
           // Now type a different number in the Your agent field: the month must close.
           await run(`(() => {
             const input = document.getElementById('own-id');
-            input.value = '900219';
+            input.value = '000000';
             input.dispatchEvent(new Event('change', { bubbles: true }));
             return true;
           })()`);
