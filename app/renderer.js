@@ -4198,6 +4198,8 @@ function renderSession() {
     button.disabled = true;
     button.textContent = 'Sign out';
     button.title = 'The browser version never signs in, so there is nothing to sign out of';
+    // Not shown at all: a button that can never do anything is not a control.
+    button.classList.add('hidden');
     return;
   }
 
