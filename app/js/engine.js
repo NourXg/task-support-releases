@@ -12299,7 +12299,16 @@ function answer(state, extra = {}) {
  * deps: { listSheets, accessToken, spreadsheetId }
  */
 async function read({ listSheets, accessToken = '', spreadsheetId = '' } = {}) {
-  if (!accessToken) return answer('failed', { reason: 'no Google account is signed in on this machine' });
+  if (!accessToken) {
+    // The browser page never signs in, so the reason is not a missing session that a
+    // person could fix here: say what the read actually needs.
+    const web = typeof window !== 'undefined' && window.__TS_WEB;
+    return answer('failed', {
+      reason: web
+        ? 'the master workbook needs a Google sign-in, and this page does not sign in'
+        : 'no Google account is signed in on this machine'
+    });
+  }
   if (!spreadsheetId) return answer('failed', { reason: 'this build has no master workbook set' });
   try {
     const sheets = await listSheets({ accessToken, spreadsheetId });
@@ -12347,7 +12356,11 @@ function notice(master = {}) {
   }
   if (state === 'failed') {
     // Said plainly: what is missing is the company roster, not the floor itself.
-    return `The company roster is missing: the master workbook could not be read${master.reason ? ` (${master.reason})` : ''}. Everything below is what the sheet you signed in with carries.`;
+    const web = typeof window !== 'undefined' && window.__TS_WEB;
+    const tail = web
+      ? ' Everything below is what the public sheet carries.'
+      : ' Everything below is what the sheet you signed in with carries.';
+    return `The company roster is missing: the master workbook could not be read${master.reason ? ` (${master.reason})` : ''}.${tail}`;
   }
   return '';
 }

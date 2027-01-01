@@ -2354,7 +2354,9 @@ function renderRankScreen() {
     const tr = document.createElement('tr');
     const cell = document.createElement('td');
     cell.colSpan = 4;
-    cell.textContent = `The month is read from the master workbook, and that read did not come back: ${masterMonth.error}. Nothing here is zero - it is unread.`;
+    cell.textContent = window.__TS_WEB
+      ? `The month comes from the master workbook, and that workbook needs a Google sign-in. This browser page does not sign in, so the month is unread here - that is what the page can reach, not a fault in the app. Nothing here is zero.${masterMonth.error ? ` (${masterMonth.error})` : ''}`
+      : `The month is read from the master workbook, and that read did not come back: ${masterMonth.error}. Nothing here is zero - it is unread.`;
     tr.appendChild(cell);
     body.appendChild(tr);
     if (empty) empty.classList.add('hidden');
@@ -4186,6 +4188,19 @@ function renderSession() {
   const button = ui.sessionSignOut;
   if (!button) return;
 
+  // The browser build has no Google account and no way to get one: the sheet is read
+  // from its public address. Saying "signed in" here would be a plain lie, and a Sign
+  // out button would be a control that cannot work.
+  if (window.__TS_WEB) {
+    ui.sessionTitle.textContent = 'No Google account: the sheet is read from its public address.';
+    ui.sessionCopy.textContent =
+      'This is the browser version. The live sheet and the sales tab are read from their public addresses, so there is nothing to sign in or out of here. The master workbook and the company rebuttals need a Google sign-in, and this page does not have one.';
+    button.disabled = true;
+    button.textContent = 'Sign out';
+    button.title = 'The browser version never signs in, so there is nothing to sign out of';
+    return;
+  }
+
   if (session.signedIn) {
     ui.sessionTitle.textContent = `Signed in${session.email ? ` as ${session.email}` : ''}.`;
     ui.sessionCopy.textContent = session.sheetConfigured
@@ -5611,6 +5626,14 @@ const DRIVE_ROLES = ['live', 'master', 'rebuttals'];
 let driveWired = false;
 
 function renderDrive() {
+  // The browser build cannot open Google's file picker: there is no Google account and
+  // no desktop window to open it in. The card is hidden rather than shown with three
+  // buttons that could not do anything.
+  if (window.__TS_WEB) {
+    const card = document.querySelector('.drive-card');
+    if (card) card.classList.add('hidden');
+    return;
+  }
   const data = (state && state.drive) || null;
   const files = (data && data.files) || {};
   DRIVE_ROLES.forEach((role) => {
