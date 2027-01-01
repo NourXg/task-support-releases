@@ -23,6 +23,25 @@
  */
 
 (function () {
+  // The engine's startup runs inside this page; when it throws, the screen shows an
+  // empty app and nothing says why. Keep the reason where it can be read.
+  window.__TS_ERRORS = [];
+  window.addEventListener('error', (event) => {
+    try {
+      window.__TS_ERRORS.push(`${event.message} @ ${event.filename}:${event.lineno}`);
+    } catch {
+      /* never let the trap throw */
+    }
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    try {
+      const reason = event.reason && (event.reason.message || event.reason);
+      window.__TS_ERRORS.push(`unhandled: ${reason}`);
+    } catch {
+      /* never let the trap throw */
+    }
+  });
+
   // The bundled engine is the desktop code, which reads process.argv at load.
   // A page has no process, so give it the smallest one that satisfies it.
   window.process = window.process || { argv: [], env: {}, platform: 'browser', pid: 1, versions: {} };
