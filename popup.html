@@ -12,13 +12,16 @@
         background: #0b0b0d; color: var(--text);
         font-family: Inter, "Segoe UI", system-ui, sans-serif;
         padding: 10px; display: flex; flex-direction: column; gap: 8px;
+        /* The content sits in the middle: a window taller than the four rows used to
+           leave a block of dead black under them. */
+        justify-content: center;
         overflow: hidden;
       }
       .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
       .head h1 { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0; font-weight: 600; }
       .head .live { font-size: 9.5px; color: var(--muted); }
-      .rows { display: grid; gap: 5px; overflow: auto; }
-      .row { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.045); }
+      .rows { display: grid; gap: 5px; overflow: auto; align-content: center; }
+      .row { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.045); }
       .row .place { font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
       .row b { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .row small { display: block; font-size: 9.5px; color: var(--muted); }
@@ -113,6 +116,7 @@
             agents.slice(0, 4).forEach((agent, i) => box.append(row(agent, String(i + 1), ['gold', 'silver', 'bronze'][i] || '')));
             el('live').textContent = `read ${at.toLocaleTimeString('en-GB')}`;
             el('live').title = label || '';
+            fit();
           } catch (error) {
             el('rows').textContent = '';
             const note = document.createElement('p');
@@ -123,6 +127,21 @@
           }
         }
 
+        // A popup window should be the size of what is in it, not the size it was
+        // asked for. Only a window this script opened can be resized, so a tab is
+        // left alone (and the content is centred there instead).
+        function fit() {
+          if (!window.opener || window.self === window.top) return;
+          try {
+            const frame = window.outerHeight - window.innerHeight;
+            const width = window.outerWidth - window.innerWidth;
+            const box = document.body.getBoundingClientRect();
+            window.resizeTo(Math.ceil(box.width + width), Math.ceil(box.height + frame));
+          } catch {
+            /* a browser that refuses the resize keeps the size it opened with */
+          }
+        }
+
         if (view === 'clock') {
           el('title').textContent = 'Time';
           el('rows').classList.add('hidden');
@@ -130,6 +149,7 @@
           document.title = 'TANIS OS · time';
           paintClock();
           setInterval(paintClock, 1000);
+          fit();
         } else {
           document.title = 'TANIS OS · top four';
           refreshTop();
