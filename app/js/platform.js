@@ -816,7 +816,55 @@
       .catch(() => {});
   }
 
+  /**
+   * The floating top four, in the browser's own floating window.
+   *
+   * Document Picture-in-Picture gives a small window that stays above other windows,
+   * which is the part of the desktop popup a page can actually reproduce. Its window
+   * cannot be transparent - the browser draws its own backing - so the panel is drawn
+   * solid and small, the way the readable look does on the desktop. Where the browser
+   * has no PiP, the plain popup below is still there.
+   */
+  let pipWindow = null;
+
+  async function showOverlayInPip() {
+    if (!('documentPictureInPicture' in window)) return null;
+    if (pipWindow && !pipWindow.closed) {
+      pipWindow.focus();
+      return { ok: true };
+    }
+    const pip = await documentPictureInPicture.requestWindow({ width: 340, height: 300 });
+    const source = await (await fetch('overlay.html', { cache: 'no-store' })).text();
+    const parsed = new DOMParser().parseFromString(source, 'text/html');
+    // Styles only: the page's own CSP meta would block the scripts injected below.
+    parsed.querySelectorAll('style').forEach((node) => pip.document.head.append(node.cloneNode(true)));
+    pip.document.body.innerHTML = parsed.body.innerHTML;
+    // The overlay draws itself from the app's payload; inside the floating window it
+    // is the same markup and the same two scripts, talking over the same channel.
+    for (const file of ['overlay-web.js', 'overlay.js']) {
+      const script = pip.document.createElement('script');
+      script.src = `${file}?v=${Date.now()}`;
+      pip.document.body.append(script);
+    }
+    pipWindow = pip;
+    overlayPopup = pip;
+    pip.addEventListener('pagehide', () => {
+      pipWindow = null;
+      overlayPopup = null;
+    });
+    setTimeout(pushOverlayState, 600);
+    setTimeout(pushOverlayState, 1400);
+    return { ok: true };
+  }
+
   function webShowOverlay() {
+    if ('documentPictureInPicture' in window) {
+      return showOverlayInPip().catch(() => webShowOverlayPopup());
+    }
+    return webShowOverlayPopup();
+  }
+
+  function webShowOverlayPopup() {
     if (!overlayPopup || overlayPopup.closed) {
       overlayPopup = window.open(
         'overlay.html',
@@ -835,6 +883,8 @@
   }
 
   function webHideOverlay() {
+    if (pipWindow && !pipWindow.closed) pipWindow.close();
+    pipWindow = null;
     if (overlayPopup && !overlayPopup.closed) overlayPopup.close();
     overlayPopup = null;
     return { ok: true };
