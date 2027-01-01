@@ -6424,8 +6424,13 @@ function sessionState() {
   // configured yet" and offer no button at all.
   const clientId = googleClientId();
   const gate = googleAuth.gate({ auth, now: new Date() });
+  // The browser build has no Google account to sign in with: it reads the sheet's
+  // public CSV, and the identity screen only needs to know that the app is allowed to
+  // read the floor. The flag exists only in the page, so the desktop is untouched.
+  const webBuild = typeof window !== 'undefined' && Boolean(window.__TS_WEB);
   return {
-    signedIn: Boolean(auth && auth.accessToken),
+    signedIn: Boolean((auth && auth.accessToken) || webBuild),
+    webBuild,
     email: (auth && auth.email) || '',
     signedInAt: (auth && auth.signedInAt) || null,
     canSignOut: Boolean(auth && auth.accessToken),
