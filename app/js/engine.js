@@ -237,7 +237,7 @@ const SALES_GID = String(LOCAL.salesGid || '1182447171');
 
 // The rebuttals library tab.
 const REBUTTALS_SHEET_ID = String(process.env.TASK_SUPPORT_REBUTTALS_SHEET_ID || LOCAL.rebuttalsSheetId || '');
-const REBUTTALS_GID = String(LOCAL.rebuttalsGid || '1231234071');
+const REBUTTALS_GID = String(LOCAL.rebuttalsGid || '');
 
 // The registry tab: one row per Google account, email, agent number, name. The app
 // writes a row on the first sign-in that binds a number, and reads it on every
