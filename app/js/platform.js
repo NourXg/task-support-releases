@@ -648,6 +648,27 @@
     // AES) has no browser equivalent in the shape this code calls. So the module
     // loads, and anything that actually needs those says plainly that the browser
     // build does not have it - instead of the whole app failing to start.
+    // http is required at load time by the engine (the local sign-in helper). The
+    // browser has fetch; anything that reaches for a Node request says so.
+    http: {
+      request: () => {
+        throw new Error('a raw http request is not available in the browser build');
+      },
+      get: () => {
+        throw new Error('a raw http request is not available in the browser build');
+      },
+      createServer: () => {
+        throw new Error('a local http server is not available in the browser build');
+      }
+    },
+    zlib: {
+      gzipSync: () => {
+        throw new Error('the encrypted history backup is not available in the browser build');
+      },
+      gunzipSync: () => {
+        throw new Error('the encrypted history backup is not available in the browser build');
+      }
+    },
     crypto: {
       randomBytes: (size) => {
         const bytes = new Uint8Array(Number(size) || 0);
