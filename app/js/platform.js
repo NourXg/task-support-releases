@@ -47,6 +47,9 @@
   window.process = window.process || { argv: [], env: {}, platform: 'browser', pid: 1, versions: {} };
 
   const VERSION = window.__TS_VERSION || "0.8.29";
+  // The page says what it is: the renderer uses this to skip the Google door, which
+  // the browser build does not need because it reads the public sheet.
+  window.__TS_WEB = true;
   const FS_KEY = 'ts-vfs-v1';
 
   /* ------------------------------------------------------------ event bus */

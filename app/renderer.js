@@ -4242,7 +4242,10 @@ function renderAuthGate() {
   const session = (state && state.session) || {};
   const conf = (state && state.settings) || {};
   const trial = Boolean(conf.trial);
-  const open = !session.signedIn && !trial;
+  // In the browser build the sheet is read as the public CSV, so there is no Google
+  // account to sign in with and the door would only stand in the way. The desktop
+  // build is untouched: the flag exists only in the page.
+  const open = !session.signedIn && !trial && !window.__TS_WEB;
 
   const wasOpen = !gate.classList.contains('hidden');
   gate.classList.toggle('hidden', !open);
