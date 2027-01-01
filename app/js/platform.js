@@ -749,7 +749,10 @@
    */
   function makeWebFetchAgents(sheetModule) {
     return async function fetchAgentsWeb({ timeoutMs = 30000 } = {}) {
-      const table = await loadGviz(sheetModule.SHEET_ID, sheetModule.SHEET_GID, timeoutMs);
+      // The sheet module does not carry the address itself: the deployment config
+      // does, and in a page that config is the copy the build wrote in.
+      const config = sheetModule.SHEET_ID ? sheetModule : window.__TS_LOAD('./appConfig.js');
+      const table = await loadGviz(config.SHEET_ID, config.SHEET_GID, timeoutMs);
       const cols = table.cols || [];
       const value = (cell) => {
         if (!cell) return '';
@@ -866,7 +869,17 @@
     return invoke(channel, ...args);
   };
 
+  // The clock helpers the renderer expects from the preload script. They come from
+  // the app's own timeformat module, loaded through the engine's module table the
+  // first time one is used.
+  const timeFormat = () => window.__TS_LOAD('./timeformat.js');
+
   window.taskSupport = {
+    formatClock: (value, timeZone) =>
+      timeFormat().formatClock(value instanceof Date ? value : new Date(value), { timeZone }),
+    formatClockText: (text) => timeFormat().formatClockText(text),
+    formatHourLabel: (minutes) => timeFormat().formatHourLabel(minutes),
+    formatDuration: (ms) => timeFormat().formatDuration(ms),
     getState: () => invoke('app:get-state'),
     refresh: () => invoke('app:refresh'),
     saveSettings: (patch) => invoke('settings:save', patch),
