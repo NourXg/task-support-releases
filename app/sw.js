@@ -10,7 +10,7 @@
  *   - a new build is picked up on the next open, not in the middle of a shift.
  */
 
-const CACHE = "task-support-shell-myektosi";
+const CACHE = "task-support-shell-myen8ajh";
 
 // Everything the app needs to draw a window with no network. Built by
 // scripts/build-web.js, which writes this list into the file.

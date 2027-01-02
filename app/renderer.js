@@ -599,6 +599,7 @@ function renderSettings() {
     el('set-agent-fig').classList.toggle('is-word', !own);
   }
   renderSetHero();
+  renderDrive();
   set('set-supporter', s.supportedAgentId || '');
   if (ui.setRebLink) set('set-reb-link', s.rebuttalsSheetUrl || '');
   set('set-shift', s.shiftStart || '16:00');
@@ -628,15 +629,21 @@ function renderSetHero() {
   // On the web the "files chosen" are the links pasted on the Connection screen: the
   // state line has to count those, or it says nothing is being read while it is.
   const pasted = (web && window.__TS_WEB_SHEETS && window.__TS_WEB_SHEETS()) || {};
+  const configuredLive = !web && Boolean(session.sheetConfigured);
   const chosen = web
     ? DRIVE_ROLES.filter((role) => pasted[role] && pasted[role].id).length
-    : DRIVE_ROLES.filter((role) => files[role] && files[role].id).length;
+    : DRIVE_ROLES.filter((role) => (files[role] && files[role].id) || (role === 'live' && configuredLive)).length;
   const signedIn = web || Boolean(session.signedIn);
-  const liveName = (files.live && files.live.name) || 'the live sheet';
+  // The desktop build carries the live sheet's address beside itself, and reads that
+  // sheet from its public address without any Google account. Calling that "nothing
+  // is being read" is a flat contradiction of the numbers on the dashboard.
+  const configured = Boolean(session.sheetConfigured);
+  const liveFromAddress = !web && !signedIn && configured;
+  const liveName = (files.live && files.live.name) || 'the live sales sheet';
   const email = String(session.email || '').trim();
 
   const missing = [];
-  if (!signedIn) missing.push('no Google account signed in');
+  if (!signedIn && !liveFromAddress) missing.push('no Google account signed in');
   if (chosen < total) {
     missing.push(chosen === 0
       ? (web ? 'no sheet link pasted yet' : 'no sheets chosen')
@@ -646,7 +653,7 @@ function renderSetHero() {
   const ROLE_NAMES = { live: 'the live sales sheet', master: 'the master workbook', rebuttals: 'the rebuttals sheet' };
   const webPasted = DRIVE_ROLES.filter((role) => pasted[role] && pasted[role].id).map((role) => ROLE_NAMES[role]);
   const webMissing = DRIVE_ROLES.filter((role) => !(pasted[role] && pasted[role].id)).map((role) => ROLE_NAMES[role]);
-  const partly = web && chosen > 0 && !connected;
+  const partly = !connected && (web ? chosen > 0 : liveFromAddress || chosen > 0);
 
   stateNode.textContent = connected ? 'Connected' : partly ? 'Partly connected' : 'Not connected';
   stateNode.classList.toggle('is-word', !connected);
@@ -655,6 +662,10 @@ function renderSetHero() {
     noteNode.textContent = web
       ? `Reading ${chosen} sheet${chosen === 1 ? '' : 's'} you pasted, from the public addresses.`
       : `Reading ${liveName}${email ? ` as ${email}` : ''}.`;
+  } else if (liveFromAddress) {
+    // Say exactly what is read and what is not. The live sheet comes from the address
+    // this build carries; the other two need an account, and the screen names them.
+    noteNode.textContent = `Reading ${liveName} from its saved address, with no account signed in. The master workbook and the rebuttals sheet need a Google sign-in.`;
   } else if (partly) {
     // Half a connection is its own state: saying "nothing is being read" while the
     // sheet on screen is being read would be a plain lie.
@@ -6914,16 +6925,20 @@ function renderDrive() {
   }
   const data = (state && state.drive) || null;
   const files = (data && data.files) || {};
+  const configuredLive = Boolean(state && state.session && state.session.sheetConfigured);
   DRIVE_ROLES.forEach((role) => {
     const nameNode = el(`drive-name-${role}`);
     if (!nameNode) return;
-    const file = files[role] || {};
+    // A build that carries the live sheet's address is reading that sheet, so its row
+    // says so instead of "not chosen" under a dashboard full of its numbers.
+    const picked = files[role] && files[role].id ? files[role] : null;
+    const file = picked || (role === 'live' && configuredLive ? { id: 'saved', name: 'saved sheet address' } : {});
     nameNode.textContent = file.id ? file.name || file.id : '';
     nameNode.classList.toggle('chosen', Boolean(file.id));
   });
   const meta = el('drive-meta');
   if (meta) {
-    const chosen = DRIVE_ROLES.filter((role) => files[role] && files[role].id).length;
+    const chosen = DRIVE_ROLES.filter((role) => (files[role] && files[role].id) || (role === 'live' && configuredLive)).length;
     const missing = DRIVE_ROLES.length - chosen;
     meta.textContent = missing === 0
       ? `all ${DRIVE_ROLES.length} chosen`
@@ -6933,7 +6948,7 @@ function renderDrive() {
   }
   const ask = el('drive-ask');
   if (ask) {
-    const missing = DRIVE_ROLES.filter((role) => !(files[role] && files[role].id)).length;
+    const missing = DRIVE_ROLES.filter((role) => !((files[role] && files[role].id) || (role === 'live' && configuredLive))).length;
     ask.classList.toggle('hidden', missing === 0);
     ask.textContent = missing === 1 ? 'Choose the missing file' : `Choose the ${missing} missing files`;
   }
