@@ -7814,6 +7814,10 @@ async function snapshotSales(updateLabel) {
       .map((id) => String(id || '').trim())
       .filter(Boolean);
     const scoped = parsed.agents.filter((block) => ownIds.includes(String((block && block.agentId) || '').trim()));
+    // One line per sales read: how many blocks the tab carried, and how many were this
+    // machine's. A read that lands with nothing in scope is a different fault from a
+    // read that never happened, and the log has to tell them apart.
+    console.log(`SALES read: ${parsed.agents.length} block(s), ${scoped.length} in scope, label "${label}"`);
     const recorded = dailyOffers.recordCreditDays(settings.offerCredits || {}, {
       agents: scoped,
       agentIds: ownIds,
