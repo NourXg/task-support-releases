@@ -1052,3 +1052,19 @@ body[data-theme] .ts-paste-row {
 }
 body[data-theme] .ts-paste-row .ts-sheet-input { flex: 1 1 320px; min-width: 0; }
 body[data-theme] .ts-paste-row .ts-sheet-error { flex: 1 1 100%; margin: 0; }
+
+/* ── The gate is the whole screen ─────────────────────────────────────────────
+   Until the app knows whose machine it is, nothing behind the gate is a fact: the
+   dashboard would draw a full set of zeros for a person it has not met. So the gate
+   covers the page with the page's own colour instead of floating a card over live
+   content. */
+body[data-theme] #identity-gate,
+body[data-theme] #auth-gate {
+  background: var(--page) !important;
+  backdrop-filter: none !important;
+  z-index: 900 !important;
+}
+body[data-theme] #identity-gate .identity-gate-card {
+  box-shadow: none;
+  border: 1px solid var(--line);
+}

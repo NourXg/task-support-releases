@@ -10,7 +10,7 @@
  *   - a new build is picked up on the next open, not in the middle of a shift.
  */
 
-const CACHE = "task-support-shell-myejif3i";
+const CACHE = "task-support-shell-myejpe2f";
 
 // Everything the app needs to draw a window with no network. Built by
 // scripts/build-web.js, which writes this list into the file.
