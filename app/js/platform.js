@@ -218,6 +218,10 @@
   // and this browser remembers it. Only the address and the two tab ids are kept:
   // nothing else about the sheet is stored here.
   const SHEET_KEY = 'ts-sheet-link';
+  // One link per sheet. The live sheet is the one that makes the app useful, so it
+  // keeps the original key; the master workbook and the rebuttals library each have
+  // their own, because each is a different file the person pastes once.
+  const SHEET_KEYS = { live: SHEET_KEY, master: 'ts-sheet-master', rebuttals: 'ts-sheet-rebuttals' };
 
   function parseSheetLink(text) {
     const raw = String(text || '').trim();
@@ -243,6 +247,63 @@
     const base = window.__TS_SHEET_CONFIG || {};
     return Boolean((base.sheetId || '') || savedSheet().sheetId);
   }
+
+  function savedFor(role) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SHEET_KEYS[role] || '') || 'null');
+      if (saved && saved.sheetId) return saved;
+    } catch {
+      /* a broken value is no value */
+    }
+    return null;
+  }
+
+  // What the Connection screen shows: one row per sheet, named by whether its link
+  // has been pasted, not by a file picker a page does not have.
+  window.__TS_WEB_SHEETS = function () {
+    const out = {};
+    Object.keys(SHEET_KEYS).forEach(function (role) {
+      const saved = savedFor(role);
+      out[role] = saved ? { id: saved.sheetId, name: 'link pasted' } : null;
+    });
+    return out;
+  };
+
+  // Paste a link for one sheet, in place under its own row. Saving reloads the page,
+  // because the engine reads the links once, when it starts.
+  window.__TS_PASTE_SHEET = function (role) {
+    const row = document.querySelector('.drive-row[data-role="' + role + '"]');
+    if (!row) return;
+    const open = row.parentElement.querySelector('.ts-paste-row[data-role="' + role + '"]');
+    if (open) {
+      open.remove();
+      return;
+    }
+    const box = document.createElement('div');
+    box.className = 'ts-paste-row';
+    box.dataset.role = role;
+    box.innerHTML =
+      '<input class="ts-sheet-input" type="url" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…" aria-label="Sheet link" />' +
+      '<button class="btn primary ts-paste-save" type="button">Use it</button>' +
+      '<p class="ts-sheet-error" role="alert"></p>';
+    row.after(box);
+    const input = box.querySelector('.ts-sheet-input');
+    const error = box.querySelector('.ts-sheet-error');
+    const save = () => {
+      const parsed = parseSheetLink(input.value);
+      if (!parsed) {
+        error.textContent = 'That is not a Google Sheets link.';
+        return;
+      }
+      localStorage.setItem(SHEET_KEYS[role], JSON.stringify(parsed));
+      location.reload();
+    };
+    box.querySelector('.ts-paste-save').addEventListener('click', save);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') save();
+    });
+    input.focus();
+  };
 
   // The first time the page is opened with no sheet, the Connection screen asks for
   // the link in the place the desktop build shows the file picker.
@@ -291,7 +352,14 @@
         // link once, it is kept in this browser, and the engine reads it here as the
         // file it expects to find beside itself. A published page must never name a
         // sheet that is not the reader's.
-        return JSON.stringify(Object.assign({}, window.__TS_SHEET_CONFIG || {}, savedSheet()));
+        const merged = Object.assign({}, window.__TS_SHEET_CONFIG || {});
+        const live = savedFor('live');
+        if (live) Object.assign(merged, { sheetId: live.sheetId, sheetGid: live.sheetGid || '', salesGid: live.salesGid || '' });
+        const master = savedFor('master');
+        if (master) merged.masterSheetId = master.sheetId;
+        const rebuttals = savedFor('rebuttals');
+        if (rebuttals) Object.assign(merged, { rebuttalsSheetId: rebuttals.sheetId, rebuttalsGid: rebuttals.sheetGid || '' });
+        return JSON.stringify(merged);
       }
       if (n in files) return files[n];
       if (window.__TS_ASSETS && window.__TS_ASSETS[n] !== undefined) {

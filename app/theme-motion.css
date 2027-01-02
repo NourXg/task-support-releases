@@ -1021,3 +1021,34 @@ body[data-theme] input[type="range"]:focus-visible { outline: 2px solid var(--ac
 }
 #view-settings .set-section .settings-grid > .field:nth-child(3) { grid-column: 1 / -1; }
 #view-settings .set-section .settings-grid > .field:nth-child(3) { margin-top: 4px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SUPPORT — his own request first, then the floor's queue, then today's record.
+   Everything about support lives on this tab; the dashboard carries none of it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+#view-support { display: flex; flex-direction: column; gap: 12px; }
+#view-support > .support-hero { padding: 16px 18px !important; }
+#view-support > .support-line { margin: 0; }
+#view-support > #alert-strip { margin: 0; }
+#view-support > #priority-card { margin: 0 !important; padding: 12px 14px !important; }
+#view-support > .support-supporter { margin: 4px 0 0; }
+
+/* the queue reads as one row of five, not as cards wrapping into a second row */
+#view-support .priority-list {
+  display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px; margin: 0;
+}
+#view-support .priority-item { padding: 9px 11px !important; }
+#view-support .priority-item .p-name, #view-support .priority-item b { font-size: 12px; }
+#view-support #priority-card .card-head { margin-bottom: 8px; }
+
+/* The footer is part of the page, not an overlay. The page area reserves room for it,
+   so no card can be drawn under the bar at the bottom of a long tab. */
+body[data-theme] main.page { padding-bottom: 48px; }
+body[data-theme] .ts-paste-row {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08);
+}
+body[data-theme] .ts-paste-row .ts-sheet-input { flex: 1 1 320px; min-width: 0; }
+body[data-theme] .ts-paste-row .ts-sheet-error { flex: 1 1 100%; margin: 0; }

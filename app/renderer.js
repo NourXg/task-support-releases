@@ -624,8 +624,13 @@ function renderSetHero() {
   const session = (state && state.session) || {};
   const files = ((state && state.drive) || {}).files || {};
   const total = DRIVE_ROLES.length;
-  const chosen = DRIVE_ROLES.filter((role) => files[role] && files[role].id).length;
   const web = Boolean(window.__TS_WEB);
+  // On the web the "files chosen" are the links pasted on the Connection screen: the
+  // state line has to count those, or it says nothing is being read while it is.
+  const pasted = (web && window.__TS_WEB_SHEETS && window.__TS_WEB_SHEETS()) || {};
+  const chosen = web
+    ? DRIVE_ROLES.filter((role) => pasted[role] && pasted[role].id).length
+    : DRIVE_ROLES.filter((role) => files[role] && files[role].id).length;
   const signedIn = web || Boolean(session.signedIn);
   const liveName = (files.live && files.live.name) || 'the live sheet';
   const email = String(session.email || '').trim();
@@ -634,18 +639,26 @@ function renderSetHero() {
   if (!signedIn) missing.push('no Google account signed in');
   if (chosen < total) {
     missing.push(chosen === 0
-      ? `no sheets chosen`
-      : `${total - chosen} of ${total} sheets not chosen`);
+      ? (web ? 'no sheet link pasted yet' : 'no sheets chosen')
+      : `${total - chosen} of ${total} sheets not ${web ? 'pasted' : 'chosen'}`);
   }
   const connected = missing.length === 0;
+  const ROLE_NAMES = { live: 'the live sales sheet', master: 'the master workbook', rebuttals: 'the rebuttals sheet' };
+  const webPasted = DRIVE_ROLES.filter((role) => pasted[role] && pasted[role].id).map((role) => ROLE_NAMES[role]);
+  const webMissing = DRIVE_ROLES.filter((role) => !(pasted[role] && pasted[role].id)).map((role) => ROLE_NAMES[role]);
+  const partly = web && chosen > 0 && !connected;
 
-  stateNode.textContent = connected ? 'Connected' : 'Not connected';
+  stateNode.textContent = connected ? 'Connected' : partly ? 'Partly connected' : 'Not connected';
   stateNode.classList.toggle('is-word', !connected);
 
   if (connected) {
     noteNode.textContent = web
-      ? `Reading ${liveName} from its public address.`
+      ? `Reading ${chosen} sheet${chosen === 1 ? '' : 's'} you pasted, from the public addresses.`
       : `Reading ${liveName}${email ? ` as ${email}` : ''}.`;
+  } else if (partly) {
+    // Half a connection is its own state: saying "nothing is being read" while the
+    // sheet on screen is being read would be a plain lie.
+    noteNode.textContent = `Reading ${webPasted.join(' and ')}. Still needed: ${webMissing.join(' and ')}.`;
   } else {
     noteNode.textContent = `Nothing is being read: ${missing.join(', ')}.`;
   }
@@ -6571,11 +6584,11 @@ function renderSupport() {
     if (counts.onSupport) bits.push(`${counts.onSupport} on support`);
     if (counts.closed) bits.push(`${counts.closed} closed`);
     if (counts.declined) bits.push(`${counts.declined} declined`);
-    line.textContent = !data
-      ? ''
-      : bits.length
-        ? `Today \u00b7 ${bits.join(' \u00b7 ')}`
-        : 'Today \u00b7 nothing asked, nobody waiting';
+    // Nothing to count: the hero and the table already say it once each.
+    // A third copy of the same sentence is noise, not information.
+    const nothingToSay = !data || bits.length === 0;
+    line.textContent = nothingToSay ? '' : `Today \u00b7 ${bits.join(' \u00b7 ')}`;
+    line.hidden = nothingToSay;
   }
 
   // ---- the agent he works for: one row, the form behind a button
@@ -6859,8 +6872,44 @@ function renderDrive() {
   // no desktop window to open it in. The card is hidden rather than shown with three
   // buttons that could not do anything.
   if (window.__TS_WEB) {
-    const card = document.querySelector('.drive-card');
-    if (card) card.classList.add('hidden');
+    // A page cannot open Google's picker, but it can take a link. Each sheet gets its
+    // own row and its own Paste action, and the row says whether that link is here.
+    const saved = (window.__TS_WEB_SHEETS && window.__TS_WEB_SHEETS()) || {};
+    DRIVE_ROLES.forEach((role) => {
+      const nameNode = el(`drive-name-${role}`);
+      const row = document.querySelector(`.drive-row[data-role="${role}"]`);
+      if (nameNode) {
+        const entry = saved[role] || {};
+        nameNode.textContent = entry.id ? entry.name || 'link pasted' : '';
+        nameNode.classList.toggle('chosen', Boolean(entry.id));
+      }
+      const pick = row && row.querySelector('.drive-pick');
+      if (pick) {
+        pick.textContent = saved[role] && saved[role].id ? 'Change…' : 'Paste link…';
+        if (!pick.dataset.webWired) {
+          pick.dataset.webWired = '1';
+          pick.addEventListener('click', () => {
+            if (window.__TS_PASTE_SHEET) window.__TS_PASTE_SHEET(role);
+          });
+        }
+      }
+    });
+    const meta = el('drive-meta');
+    if (meta) {
+      const chosen = DRIVE_ROLES.filter((role) => saved[role] && saved[role].id).length;
+      const missing = DRIVE_ROLES.length - chosen;
+      meta.textContent = missing === 0
+        ? `all ${DRIVE_ROLES.length} pasted`
+        : missing === DRIVE_ROLES.length
+          ? `${missing} sheets not pasted yet`
+          : `${missing} of ${DRIVE_ROLES.length} sheets not pasted yet`;
+    }
+    const note = el('drive-note');
+    if (note) {
+      note.textContent = 'Paste each sheet’s link once. The link stays in this browser, and the page reads that sheet from its public address.';
+    }
+    const ask = el('drive-ask');
+    if (ask) ask.classList.add('hidden');
     return;
   }
   const data = (state && state.drive) || null;
