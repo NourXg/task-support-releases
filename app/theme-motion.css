@@ -1077,3 +1077,15 @@ body[data-theme] .gate-row input::placeholder {
   color: var(--muted);
   opacity: 1;
 }
+
+/* ── The floor lists the whole floor ──────────────────────────────────────────
+   The header says how many agents are on shift, so the body has to hold that many.
+   The table used to be a shrinking scroll box: it showed three rows of thirty and
+   cut the fourth in half, which reads as "three agents" and is a silent lie. The
+   table now takes its own height and the page scrolls. */
+body[data-theme] #view-floor .table-card { flex: 0 0 auto; }
+body[data-theme] #view-floor .table-scroll {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+}

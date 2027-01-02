@@ -7965,7 +7965,17 @@ ipcMain.handle('drive:ask', () => askForMissingFiles());
 
 /* ------------------------------------------------------------------ refresh */
 
-async function refresh() {
+// Reads are serialized. Two sheet reads at once race each other: the second one
+// finishes first, and the snapshot, the sales scope and the month are then built
+// from whichever half landed last. A queue is cheaper than reasoning about order.
+let refreshQueue = Promise.resolve();
+function refresh() {
+  const next = refreshQueue.catch(() => {}).then(() => refreshNow());
+  refreshQueue = next;
+  return next;
+}
+
+async function refreshNow() {
   try {
     if (sheetDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, sheetDelayMs));
     // A fixture path lets a test run drive a known sheet without touching the network.
@@ -9635,7 +9645,23 @@ ipcMain.handle('identity:confirm', (_event, payload) => {
   // number was known counted nobody and reported a flat zero. Ask again now that the
   // scope means something: the person has just said who they are, and the figures
   // should arrive without them pressing anything else.
-  if (numberChanged) snapshotSales(snapshot.updateLabel).catch(() => {});
+  // A read taken before the number was known counted nobody, so the whole floor read
+  // is taken again here - the agent tab and the sales tab together, in the order the
+  // rest of the app reads them. Reading the sales tab alone raced the sheet read and
+  // landed with no update label, which showed as "nothing credited" under a header
+  // that already knew the name.
+  if (numberChanged) refresh().catch(() => {});
+  // The month is counted per agent, so it is counted again the moment the agent is
+  // known. Without this the footer keeps saying "no agent is set on this machine"
+  // under a header that already names him: the screen contradicts itself.
+  try {
+    monthViewCache = monthTotals.monthView(store.readHistory(), {
+      agentId: settings.ownAgentId,
+      now: new Date()
+    });
+  } catch {
+    /* the footer says the month is counted after the next read */
+  }
   // The number is now known, so the database binds itself: no button, no choice.
   autoBindCloud().then(() => pushState()).catch(() => {});
   return pushState();
