@@ -929,9 +929,13 @@
         for (let i = 0; i < cols.length; i += 1) out.push(value((row.c || [])[i]));
         return out;
       });
+      // gviz folds the sheet's own header row into the column labels, so a table that
+      // starts straight at the first agent has no header row to find - and that is the
+      // normal shape of this sheet, not a layout change. Only when a header row is
+      // present is it skipped.
       const headerAt = rows.findIndex((row) => String(row[0]).trim().toLowerCase() === 'agent');
-      if (headerAt < 0) throw new Error('The sheet layout changed: no agent header row');
-      const csv = [HEADER_ROW, ...rows.slice(headerAt + 1)]
+      if (!rows.length) throw new Error('The sheet answered with no rows at all');
+      const csv = [HEADER_ROW, ...(headerAt >= 0 ? rows.slice(headerAt + 1) : rows)]
         .map((row) => row.map(csvCell).join(','))
         .join('\n');
       const parsed = sheetModule.parseAgents(csv);

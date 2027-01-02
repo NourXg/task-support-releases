@@ -7997,13 +7997,19 @@ async function refresh() {
         // The tab is named by its id, because the first tab in the workbook is a
         // different one.
         let publicRead = null;
+        // A read that fails has to say why. Without this the screen says "the public
+        // CSV did not answer", which is true of every possible cause and tells nobody
+        // anything - and the reason is exactly what a person needs to fix it.
+        let publicReadError = '';
         try {
           const gid = appConfig.SHEET_GID;
           const url = `https://docs.google.com/spreadsheets/d/${sheetSpreadsheetId()}/export?format=csv${gid ? `&gid=${gid}` : ''}`;
           const parsedCsv = await sheet.fetchAgents({ url });
           if (parsedCsv && Array.isArray(parsedCsv.agents) && parsedCsv.agents.length) publicRead = parsedCsv;
-        } catch {
-          publicRead = null; // the signed-in read below is the fallback, not a failure
+        } catch (error) {
+          // the signed-in read below is the fallback, not a failure
+          publicRead = null;
+          publicReadError = error && error.message ? error.message : String(error);
         }
         if (publicRead) {
           result = publicRead;
@@ -8024,7 +8030,7 @@ async function refresh() {
           }
           result = parsed;
         } else {
-          throw new Error('The sheet could not be read: its public CSV did not answer and no account is signed in.');
+          throw new Error(`The sheet could not be read: ${publicReadError || 'its public CSV did not answer'} and no account is signed in.`);
         }
       } else if (settings.auth && settings.auth.accessToken && !sheetSpreadsheetId()) {
         throw new Error('Signed in, but no spreadsheet id is configured for this build.');
