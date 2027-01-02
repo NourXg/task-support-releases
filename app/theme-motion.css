@@ -1068,3 +1068,12 @@ body[data-theme] #identity-gate .identity-gate-card {
   box-shadow: none;
   border: 1px solid var(--line);
 }
+
+/* A placeholder is text someone has to read: it holds the same contrast floor as
+   any other word on the screen. Measured 3.52:1 before this rule. */
+body[data-theme] #identity-gate input::placeholder,
+body[data-theme] #auth-gate input::placeholder,
+body[data-theme] .gate-row input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
