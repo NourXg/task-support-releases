@@ -33,6 +33,7 @@
       Either may be missing: the wordmark stands in for whichever is absent.
     -->
     <header class="topnav">
+    <span class="brand-stamp" aria-hidden="true">TANIS</span>
       <div class="brand">
         <img id="brand-logo" class="brand-logo" src="assets/logo.png" alt="TANIS" hidden />
         <img id="brand-logo-light" class="brand-logo" src="assets/logo-light.png" alt="TANIS" hidden />
@@ -468,7 +469,6 @@
               <div class="target-bar"><div id="logout-fill" class="target-fill"></div></div>
               <div class="target-caption">
                 <span id="logout-text">—</span>
-                <span class="hint">the $50 line the floor logs out at</span>
               </div>
             </div>
           </article>
@@ -718,6 +718,7 @@
         <section class="daily-head daily-hero">
           <div class="card-head">
             <h1 class="ln-title">Daily offers</h1>
+            <button id="daily-you" class="daily-you" type="button" title="Your place on the floor today, and the way there">You: —</button>
             <label class="daily-pick">
               <span class="hint">Day</span>
               <select id="daily-day" class="ledger-select" aria-label="Which day to show"></select>
@@ -1373,15 +1374,15 @@
     </footer>
 
 
-    <script src="js/local-config.js?v=myen8ais"></script>
-    <script src="js/xlsx.full.min.js?v=myen8ais"></script>
-    <script src="js/assets-inline.js?v=myen8ais"></script>
-    <script src="js/platform.js?v=myen8ais"></script>
-    <script src="js/engine.js?v=myen8ais"></script>
-    <script src="js/web.js?v=myen8ais"></script>
-    <script src="motion.js?v=myen8ais"></script>
-    <script src="renderer.js?v=myen8ais"></script>
-    <script src="polish.js?v=myen8ais"></script>
+    <script src="js/local-config.js?v=myepylof"></script>
+    <script src="js/xlsx.full.min.js?v=myepylof"></script>
+    <script src="js/assets-inline.js?v=myepylof"></script>
+    <script src="js/platform.js?v=myepylof"></script>
+    <script src="js/engine.js?v=myepylof"></script>
+    <script src="js/web.js?v=myepylof"></script>
+    <script src="motion.js?v=myepylof"></script>
+    <script src="renderer.js?v=myepylof"></script>
+    <script src="polish.js?v=myepylof"></script>
     <!-- The approve and decline actions. One dialog, two modes, so the words on
          the screen are the words the record will hold. -->
     <div id="support-modal" class="support-modal hidden" role="dialog" aria-modal="true" aria-labelledby="support-modal-title">

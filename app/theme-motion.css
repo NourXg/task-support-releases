@@ -1089,3 +1089,110 @@ body[data-theme] #view-floor .table-scroll {
   max-height: none;
   overflow: visible;
 }
+
+/* ── The ring draws from zero ────────────────────────────────────────────────
+   The arc is the day's progress, so the motion is that progress arriving: it sweeps
+   from zero to where the day actually is, in every theme. Nothing loops. */
+body[data-theme] #view-dashboard .dash-ring {
+  transition: --ring-angle 700ms cubic-bezier(.22, .61, .36, 1);
+}
+html[data-motion="reduced"] body[data-theme] #view-dashboard .dash-ring { transition: none; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE WORD, AND THE ORDER THE CARDS ARRIVE IN
+   The company's name sits in every tab, in every theme, as a watermark: it is the
+   page you are on, not a second logo. It is a still stamp cut by the top edge over the
+   header band, and it never sits under a control. It does not take pointer events.
+   ═══════════════════════════════════════════════════════════════════════════ */
+body[data-theme] .view {
+  position: relative;
+  isolation: isolate;
+}
+.brand-stamp {
+  position: absolute;
+  /* A stamp cut by the top edge of the window, in the empty part of the header band
+     between the last tab (ends near x 530) and the right-hand chips (start near x 880).
+     That gap is empty in every tab and every theme, so the word never sits under a
+     control, a field or a link. It is a real
+     element inside the header, not a pseudo-element: body::before and body::after
+     already carry the page glow and the grain. */
+  top: 1px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-family: Inter, "Noto Sans Arabic", system-ui, sans-serif;
+  font-size: clamp(34px, 4.1vw, 54px);
+  font-weight: 600;
+  letter-spacing: -.045em;
+  line-height: .9;
+  color: var(--accent);
+  opacity: .22;
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 1100px) { .brand-stamp { display: none; } }
+
+/* The cards of a tab rise in the order they are read, 40ms apart, and stop being a
+   queue after the sixth: a long tab arrives, it does not trickle in. */
+body[data-theme] .view.is-entering > .card,
+body[data-theme] .view.is-entering > .dash-trio > .card,
+body[data-theme] .view.is-entering > .table-card {
+  animation: tanis-card-rise 300ms cubic-bezier(.16, 1, .3, 1) both;
+}
+body[data-theme] .view.is-entering > .card:nth-child(1) { animation-delay: 0ms; }
+body[data-theme] .view.is-entering > .card:nth-child(2) { animation-delay: 40ms; }
+body[data-theme] .view.is-entering > .card:nth-child(3) { animation-delay: 80ms; }
+body[data-theme] .view.is-entering > .card:nth-child(4) { animation-delay: 120ms; }
+body[data-theme] .view.is-entering > .card:nth-child(5) { animation-delay: 160ms; }
+body[data-theme] .view.is-entering > .card:nth-child(n + 6) { animation-delay: 200ms; }
+
+html[data-motion="reduced"] body[data-theme] .view.is-entering > .card,
+html[data-motion="reduced"] body[data-theme] .view.is-entering > .dash-trio > .card,
+html[data-motion="reduced"] body[data-theme] .view.is-entering > .table-card {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* ── The sheet cannot see a logout ───────────────────────────────────────────
+   "27 stopped" in the largest type on the Floor screen was a claim the sheet cannot
+   make: it only knows the numbers stopped changing. The count stays, the claim goes:
+   small type, muted, a sentence beside the two figures it belongs with. */
+#view-floor .radar-figure.quiet strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
+  filter: none;
+}
+#view-floor .radar-figure.quiet span { font-size: 11px; color: var(--muted); }
+
+/* A hint longer than its 150px column used to run under the Set time button and get
+   cut in half. It wraps inside its own column now. */
+#view-breaks .break-row .br-name { min-width: 0; }
+#view-breaks .break-row .br-name small { white-space: normal; overflow-wrap: anywhere; }
+
+/* The Daily header line: his place, in the same words the Floor uses, and a way there. */
+.daily-you {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--cream);
+  background: var(--accent-soft, rgba(255, 255, 255, .06));
+  border: 1px solid var(--accent-line, var(--line));
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.daily-you:hover { border-color: var(--accent); color: var(--accent); }
+.daily-you:disabled { cursor: default; opacity: .7; }
+/* The line sits beside the title, not floating in the middle of the header: the day
+   picker takes the right edge on its own. */
+#view-daily .daily-head .card-head { justify-content: flex-start; gap: 12px; }
+#view-daily .daily-head .daily-pick { margin-left: auto; }

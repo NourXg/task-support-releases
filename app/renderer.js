@@ -95,6 +95,7 @@ const ui = {
   floorSortRank: el('floor-sort-rank'),
   floorSortSheet: el('floor-sort-sheet'),
   dailyDay: el('daily-day'),
+  dailyYou: el('daily-you'),
   dailyCreditedMoney: el('daily-credited-money'),
   dailyCreditedNote: el('daily-credited-note'),
   dailyLoggedMoney: el('daily-logged-money'),
@@ -618,6 +619,32 @@ function renderSettings() {
 
 /* The one thing this page is about: can this machine read anything right now.
    The rest of the page is how to fix it, so the state leads and the detail follows. */
+
+/* The figure counts to its value instead of appearing at it. The number is the point
+   of the screen, so the motion is the number arriving - nothing else moves. Reduced
+   motion gets the value straight away. */
+const countState = new WeakMap();
+function countTo(node, value) {
+  const money0 = (n) => money(n);
+  const reduced = document.documentElement.dataset.motion === 'reduced';
+  const previous = countState.get(node);
+  countState.set(node, value);
+  if (reduced || previous === value) {
+    node.textContent = money0(value);
+    return;
+  }
+  const from = typeof previous === 'number' ? previous : 0;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / 700);
+    const eased = 1 - Math.pow(1 - t, 3);
+    node.textContent = money0(from + (value - from) * eased);
+    if (t < 1) requestAnimationFrame(step);
+    else node.textContent = money0(value);
+  };
+  requestAnimationFrame(step);
+}
+
 function renderSetHero() {
   const stateNode = el('set-hero-state');
   const noteNode = el('set-hero-note');
@@ -2172,8 +2199,13 @@ function renderShift() {
   const streak = Number(state.streak) || 0;
   ui.streakChip.textContent = streak > 0 ? `Streak: ${streak} day${streak === 1 ? '' : 's'}` : 'Streak: 0 days';
   ui.streakChip.className = `badge-chip ${streak >= 2 ? 'gold' : ''}`;
+  // This is a revenue comparison, not a place. Sitting next to "Rank 22 of 28" it read
+  // as the same ladder, so it now says what it measures, and the tooltip says what it
+  // is not.
   ui.percentileChip.textContent =
-    state.percentile == null ? 'Floor position —' : `Ahead of ${state.percentile}% of the floor`;
+    state.percentile == null ? 'Ahead on revenue —' : `Ahead of ${state.percentile}% on revenue`;
+  ui.percentileChip.title =
+    'Share of the floor whose revenue today is below his. It is revenue, not profit: his place on the floor (ranked by profit) is the Rank figure, and the two can differ.';
 
   // classList, not className: the stale marker on <body> must survive this.
   document.body.classList.remove('state-reached', 'state-over', 'state-normal');
@@ -2833,7 +2865,7 @@ function renderIdentity() {
     // "$29.08 to go" is worse than either one being wrong.
     const chTarget = (state.challenge && state.challenge.target) || null;
     const useChallenge = Boolean(chTarget && chTarget.monthProfit != null && chTarget.todayTotal != null);
-    if (heroRevenue) heroRevenue.textContent = money(useChallenge ? chTarget.monthProfit : own.revenue);
+    if (heroRevenue) countTo(heroRevenue, Number(useChallenge ? chTarget.monthProfit : own.revenue) || 0);
     const heroId = el('own-id-badge');
     if (heroId) heroId.textContent = `#${own.id}`;
     ui.ownName.textContent = own.name;
@@ -3475,7 +3507,9 @@ function buildBreakRows() {
     if (!item.time) {
       field.classList.add('is-empty');
       li.classList.add('no-break-time');
-      hint.textContent = `${item.hint} · no time set`;
+      // The count column already says "No time set". Saying it again under the name
+      // put the same words twice in one row, and the second copy ran under the button.
+      hint.textContent = item.hint;
     }
     setTime.addEventListener('click', () => {
       field.classList.remove('is-empty');
@@ -3646,10 +3680,12 @@ function renderBreaks() {
     const hint = row.querySelector('.br-name small');
     if (hint) {
       const what = String(item.hint || '').trim();
-      hint.textContent = what ? `${what} \u00b7 ` : '';
-      const when = document.createElement('b');
-      when.textContent = item.time ? `at ${clockFromText(item.time)}` : 'no time set';
-      hint.appendChild(when);
+      hint.textContent = what;
+      if (item.time) {
+        const when = document.createElement('b');
+        when.textContent = ` \u00b7 at ${clockFromText(item.time)}`;
+        hint.appendChild(when);
+      }
     }
     const allow = row.querySelector(`[data-break-allow="${item.id}"]`);
     allow.textContent = item.status === 'taken' && item.overrunText
@@ -3812,13 +3848,13 @@ function renderDashBoard() {
     if (!own) {
       logoutFigure.textContent = 'no number yet';
       logoutFill.style.width = '0%';
-      logoutText.textContent = `the ${money(limit)} line the floor logs out at`;
+      logoutText.textContent = 'the floor logs out at this line';
     } else {
       const left = Math.max(0, limit - revenue);
       logoutFigure.textContent = revenue >= limit ? 'past it' : `${money(left)} to go`;
       logoutFill.style.width = `${Math.max(0, Math.min(100, (revenue / limit) * 100))}%`;
       logoutFill.className = `target-fill ${revenue >= limit ? 'reached' : ''}`;
-      logoutText.textContent = `${money(revenue)} of ${money(limit)} · the line the floor logs out at`;
+      logoutText.textContent = `${money(revenue)} of ${money(limit)} · the floor logs out at this line`;
     }
   }
 
@@ -3866,11 +3902,25 @@ function renderDashBoard() {
     }
   }
   if (todayNote) {
-    todayNote.textContent = !everRead
-      ? 'The sales tab has not been read on this machine yet. It is read every half hour.'
-      : readError
-        ? `The sales tab could not be read: ${readError}`
-        : 'An offer is only counted when the sheet carries it.';
+    const credited = totals ? Number(totals.creditedRows) || 0 : 0;
+    const matched = totals ? Number(totals.matchedRows) || 0 : 0;
+    const logged = (entry && entry.logged) || [];
+    let noteText;
+    if (!everRead) {
+      noteText = 'The sales tab has not been read on this machine yet. It is read every half hour.';
+    } else if (readError) {
+      noteText = `The sales tab could not be read: ${readError}`;
+    } else if (credited > 0 && matched === 0 && !logged.length) {
+      // The two figures in this card disagree on purpose, and the card says why:
+      // the sheet credited a sale this app has no offer to pair it with.
+      noteText = `The sheet carries ${credited === 1 ? 'one sale' : `${credited} sales`} and no offer was logged in the app today, so there is nothing to match it to.`;
+    } else if (credited > 0 && matched < credited) {
+      const open = credited - matched;
+      noteText = `${open} credited ${open === 1 ? 'row has' : 'rows have'} no offer logged in the app to match.`;
+    } else {
+      noteText = 'An offer is only counted when the sheet carries it.';
+    }
+    todayNote.textContent = noteText;
   }
 
   /* The wide card: the credited rows of the day, named, priced and marked. */
@@ -4729,6 +4779,16 @@ function openDailyMapMenu(button, offers, current, onPick) {
   }, 0);
 }
 
+/* One place for "where does he sit on the floor", so the Daily line and the Floor
+   table cannot print two different numbers for the same agent on the same read. */
+function floorPlaces() {
+  const board = ((state && state.agents) || [])
+    .filter((agent) => agent && agent.id != null)
+    .slice()
+    .sort((a, b) => (Number(b.profit) || 0) - (Number(a.profit) || 0));
+  return { byId: new Map(board.map((agent, index) => [String(agent.id), index + 1])), total: board.length };
+}
+
 function renderDailyOffers() {
   renderSettlement();
   const view = (state && state.dailyOffers) || null;
@@ -4741,6 +4801,22 @@ function renderDailyOffers() {
   const confirmed =
     Boolean(settings.ownAgentConfirmedId) &&
     String(settings.ownAgentConfirmedId) === String(settings.ownAgentId);
+
+  // One line in the header: where he sits today, in the same words and from the same
+  // map as the Floor table. It is a link, not a table.
+  if (ui.dailyYou) {
+    const places = floorPlaces();
+    const spot = confirmed ? places.byId.get(String(settings.ownAgentId)) : null;
+    ui.dailyYou.textContent = spot
+      ? `You: ${spot} of ${places.total} today`
+      : confirmed
+        ? 'You: not on the floor today'
+        : 'You: confirm your number';
+    ui.dailyYou.disabled = !confirmed;
+    // showView, not a click on the tab: in agent mode the Floor tab is hidden from the
+    // bar, and a click on a hidden tab is a link that does nothing.
+    ui.dailyYou.onclick = () => showView('floor');
+  }
 
   const days = (view && view.days) || [];
   if (ui.dailyDay) {
@@ -5764,9 +5840,9 @@ function renderRadar() {
 
   ui.radarFigures.textContent = '';
 
-  const figure = (label, value, cls) => {
+  const figure = (label, value, cls, quiet) => {
     const box = document.createElement('span');
-    box.className = `radar-figure${cls ? ` ${cls}` : ''}`;
+    box.className = `radar-figure${cls ? ` ${cls}` : ''}${quiet ? ' quiet' : ''}`;
     const strong = document.createElement('strong');
     strong.textContent = value;
     const small = document.createElement('span');
@@ -5778,7 +5854,9 @@ function renderRadar() {
   if (view.state === 'ok') {
     figure('on shift', String(view.onShift));
     figure('moving', String(view.moving), 'moving');
-    figure('stopped', String(view.stopped), view.stopped ? 'stopped' : '');
+    // The sheet cannot see a logout: it can only see numbers that stopped moving.
+    // So this one is a sentence in small type, never a confident figure.
+    figure('with no change in the sheet', String(view.stopped), 'stopped', true);
   } else {
     figure('on shift', String(view.onShift || 0));
     if (view.state === 'first') {
@@ -5790,7 +5868,7 @@ function renderRadar() {
       // twice, in the largest type on the screen, says less than the sentence
       // underneath it: the strip keeps what it knows and the note says the rest.
       if (view.moving != null) figure('moving', String(view.moving), 'moving');
-      if (view.stopped != null) figure('stopped', String(view.stopped), view.stopped ? 'stopped' : '');
+      if (view.stopped != null) figure('with no change in the sheet', String(view.stopped), 'stopped', true);
     }
   }
 
@@ -5941,12 +6019,7 @@ function renderTable() {
   // One rank for the whole floor, first to last by profit, so every row carries the
   // place it holds. It is the same figure the Rank tab calls his place, computed the
   // same way (rank.positionOf), so the two screens cannot disagree.
-  const placeById = new Map(
-    (state.agents || [])
-      .slice()
-      .sort((a, b) => (Number(b.profit) || 0) - (Number(a.profit) || 0))
-      .map((agent, index) => [String(agent.id), index + 1])
-  );
+  const placeById = floorPlaces().byId;
   // First to last is the floor's default reading, so the rows themselves are in
   // that order and not only numbered in it. The sort is stable (Array#sort is), so
   // two agents on the same profit keep the sheet's order and never swap between

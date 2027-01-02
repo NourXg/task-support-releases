@@ -50,7 +50,7 @@
   // A page has no process, so give it the smallest one that satisfies it.
   window.process = window.process || { argv: [], env: {}, platform: 'browser', pid: 1, versions: {} };
 
-  const VERSION = window.__TS_VERSION || "0.8.31";
+  const VERSION = window.__TS_VERSION || "0.8.32";
   // The page says what it is: the renderer uses this to skip the Google door, which
   // the browser build does not need because it reads the public sheet.
   window.__TS_WEB = true;
