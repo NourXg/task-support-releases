@@ -9625,6 +9625,11 @@ ipcMain.handle('identity:confirm', (_event, payload) => {
   if (numberChanged) Object.assign(patch, identity.clearPersonalState(settings, settings.sessionDate));
   settings = store.write(patch);
   lockAttempt = null;
+  // The sales tab is scoped to this machine's own number, so a read taken before the
+  // number was known counted nobody and reported a flat zero. Ask again now that the
+  // scope means something: the person has just said who they are, and the figures
+  // should arrive without them pressing anything else.
+  if (numberChanged) snapshotSales(snapshot.updateLabel).catch(() => {});
   // The number is now known, so the database binds itself: no button, no choice.
   autoBindCloud().then(() => pushState()).catch(() => {});
   return pushState();
