@@ -1,0 +1,1953 @@
+body,
+body[data-theme] {
+  /* One colour system for the whole app.
+     The old palette built its cards out of rgba(255,255,255,.055) laid over a
+     gradient that moved, so the same words had a different contrast depending on
+     where they sat and on the second. Every surface here is an opaque hex and the
+     ground is one flat colour: a ratio measured once holds everywhere.
+     Meanings never move between themes. Only the ground and the accent do. */
+  --bg-page: #0B0B0F;
+  --bg-raise: #12131A;
+  --bg-inset: #0A0A0D;
+  --line: #262832;
+  --line-soft: #1C1E26;
+  --text: #ECEAF2;      /* 15.54:1 on --bg-raise, 16.48:1 on the page */
+  --text-2: #A8A5B8;    /* 7.71:1  — the line under a field */
+  --text-3: #8A879C;    /* 5.32:1  — the weakest text allowed anywhere */
+  --accent: #EF7A1E;    /* 6.59:1 on --bg-raise */
+  --accent-hover: #FF8F33;
+  --accent-ink: #1A0D00;/* 6.78:1 on the accent — the only ink allowed on it */
+  --ok: #4EC9A0;        /* 8.98:1 */
+  --warn: #E0A13C;      /* 8.23:1 */
+  --bad: #F0726B;       /* 6.46:1 */
+
+  --page: var(--bg-page);
+  --card: var(--bg-raise);
+  --card-raised: #171821;
+  --line: #262832;
+  --line-soft: #1C1E26;
+  --cream: var(--text);
+  --muted: var(--text-2);
+  --gold: var(--accent);
+  --gold-dim: rgba(239, 122, 30, 0.16);
+  --violet: var(--accent);
+  --surface-2: #171821;
+  --input-bg: var(--bg-inset);
+
+  --ln-canvas: transparent;
+  --ln-nav: #0D0E13;
+  --ln-surface: var(--bg-raise);
+  --ln-surface-2: #171821;
+  --ln-field: var(--bg-inset);
+  --ln-hover: #1B1C25;
+  --ln-line: #262832;
+  --ln-line-soft: #1C1E26;
+  --ln-line-strong: #33353F;
+  --ln-veil: #171821;
+  --ln-veil-soft: #14151C;
+  --ln-text: var(--text);
+  --ln-text-2: var(--text-2);
+  --ln-text-3: var(--text-3);
+  --accent-soft: rgba(239, 122, 30, 0.16);
+  --accent-line: rgba(239, 122, 30, 0.45);
+  --accent-on: var(--accent-ink);
+  --accent-halo: rgba(239, 122, 30, 0.08);
+  --ln-accent: var(--accent);
+  --ln-accent-hover: var(--accent-hover);
+  --ln-accent-text: #FFB27A;
+  --ln-accent-on: var(--accent-ink);
+  --ln-accent-soft: var(--accent-soft);
+  --ln-accent-line: var(--accent-line);
+  --ln-warn: var(--warn);
+  --ln-bad: var(--bad);
+
+  color: var(--text);
+  /* One flat ground. The moving gradient is gone: it changed the contrast under
+     the words every few seconds, and it was decoration with no information in it. */
+  background: var(--bg-page);
+  background-attachment: fixed;
+}
+/* The field follows the theme picker. Before this, the skin painted the one
+   violet field whatever the theme was, so Settings could say Black while every
+   screen was violet: the picker had stopped meaning anything. Each theme now
+   names its own field and its own card tint. The surface grammar is the same in
+   all four; only the light behind it changes. */
+/* the rank figure and the count it is out of, on one line */
+.own-stat-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.own-stat-of { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; line-height: 1.35}
+.page {
+  background: transparent;
+}
+/* the shell */
+.topnav {
+  background: rgba(11, 10, 26, 0.55);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(16px);
+}
+.nav-item {
+  color: #c6b8ee;
+  border-radius: 999px;
+}
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+.nav-item.active {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.nav-sep {
+  background: rgba(255, 255, 255, 0.14);
+}
+.wordmark {
+  color: #fff;
+}
+.statusbar,
+footer {
+  background: rgba(11, 10, 26, 0.5);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+/* Nothing shrinks below its own content: a card that runs out of room makes the
+   page scroll, which the app already does, instead of squeezing its children
+   until a label clips and two chips sit on top of each other. */
+.view > .card,
+.view > section,
+.view > .own-strip,
+.view > .dash-row,
+.view > .dash-lists {
+  flex-shrink: 0;
+}
+/* glass surfaces */
+.card,
+.own-stat {
+  position: relative;
+  /* No colour in the surface: a blue-violet wash sat on every card and read as a
+     second theme colour. The light on a card is white and comes from its top edge. */
+  background:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.115), rgba(255, 255, 255, 0.032) 46%, rgba(255, 255, 255, 0.072));
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 18px;
+  box-shadow:
+    0 26px 60px -26px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+}
+.own-stat {
+  border-radius: 14px;
+}
+.greet {
+  background:
+    radial-gradient(520px 190px at 14% -30%, var(--accent-soft, rgba(239, 122, 30, 0.16)), transparent 72%),
+    linear-gradient(158deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035) 48%, rgba(255, 255, 255, 0.07));
+  box-shadow:
+    0 40px 92px -30px rgba(18, 0, 58, 0.95),
+    0 0 64px -34px rgba(239, 122, 30, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+/* labels and values */
+.label,
+.card-head h2,
+.own-stat-label,
+.hero-label,
+.field > span,
+.settings-grid .field > span {
+  color: #c3b4ea;
+  letter-spacing: 0.16em;
+}
+.card-head h2,
+.own-stat-label {
+  text-transform: uppercase;
+}
+.own-stat b {
+  color: #fff;
+}
+#strip-position,
+#strip-gap {
+  background: linear-gradient(180deg, #fff, #ffe2b0 76%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+.own-stat-note,
+.hint,
+.card-stamp {
+  color: var(--muted);
+}
+h1,
+.greet-name,
+.agent-name {
+  color: #fff;
+}
+/* pills and chips */
+.chip,
+.badge-chip,
+.phase-pill,
+.topnav .chip {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e8ddff;
+  border-radius: 999px;
+}
+.phase-pill.normal,
+.badge-chip {
+  color: #cfc2f5;
+}
+.risk-chip {
+  background: rgba(255, 205, 120, 0.16);
+  border-color: rgba(255, 205, 120, 0.45);
+  color: #ffe2b0;
+}
+/* controls */
+.number-input,
+input[type='text'],
+input[type='time'],
+input[type='search'],
+select,
+textarea {
+  background: rgba(10, 6, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-radius: 11px;
+}
+.btn,
+.copy-btn,
+.shape-btn,
+.profile-open {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #efe9ff;
+  border-radius: 11px;
+}
+.btn.primary,
+.btn.btn-gold,
+.shape-btn.active {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #fff;
+  color: #150c2c;
+  font-weight: 600;
+}
+.shape-switch {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+/* bars */
+.window-bar,
+.target-bar,
+.xp-track,
+.break-bar {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.window-fill,
+.target-fill,
+.xp-fill {
+  background: linear-gradient(90deg, rgba(239, 122, 30, 0.75), #ffd0a8 60%, #fff);
+  box-shadow: 0 0 18px rgba(239, 122, 30, 0.55);
+}
+.target-fill.reached,
+.xp-fill.full {
+  background: linear-gradient(90deg, #ffe2b0, #fff);
+  box-shadow: 0 0 22px rgba(255, 226, 176, 0.6);
+}
+/* lists and rows */
+.rank-list li {
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+}
+.rank-list li:last-child {
+  box-shadow: none;
+}
+.rank-list li:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.rank-list .podium.p1 {
+  box-shadow: inset 3px 0 0 rgba(255, 226, 176, 0.9);
+}
+.priority-list .priority-item,
+.offer-box,
+.break-row,
+.reb-item,
+.achievement,
+.settings-note,
+.leaders-panel,
+.risk-panel {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+}
+/* tables: the floor, the log, the ledger, the record */
+table {
+  border-collapse: collapse;
+}
+table thead th {
+  background: transparent;
+  color: #c3b4ea;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+}
+table tbody td {
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.04);
+}
+table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.02);
+}
+/* the dialogs */
+.support-panel,
+.risk-popup .risk-panel {
+  background:
+    radial-gradient(520px 200px at 18% -20%, rgba(239, 122, 30, 0.28), transparent 72%),
+    linear-gradient(158deg, rgba(38, 30, 66, 0.96), rgba(18, 14, 34, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 40px 92px -30px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(18px);
+}
+.support-side {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.support-count {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+/* the page element itself must stay clear, whatever a theme file says about it */
+.page { background: transparent !important; }
+#view-dashboard, .view { background: transparent; }
+/* The chip row in the Shift card. At short window heights the app shrank the
+   chips to one pixel of padding and a 1.1 line box, and the caption line above
+   them was clipped by the row below it, so the card read as text sitting on text.
+   These selectors are written at the same weight as the app's own compact rules
+   and this file loads after them, so the readable line box is what wins. */
+#view-dashboard[data-shape] .shift-body .chip-row {
+  row-gap: 6px;
+  line-height: 1.4;
+}
+#view-dashboard[data-shape] .shift-body .chip-row .badge-chip {
+  padding-top: 2px;
+  padding-bottom: 2px;
+  line-height: 1.35;
+  /* A chip keeps its own width: shrinking them is what pushed the badge's text
+     out of its box and under the streak chip. The row wraps instead. */
+  flex: 0 0 auto;
+}
+#view-dashboard[data-shape] .shift-body .window-caption,
+#view-dashboard[data-shape] .shift-body .next-break,
+#view-dashboard[data-shape] .shift-body .session-line {
+  line-height: 1.4;
+}
+/* A fact in the next-break line wraps as a whole. The narrow column has room for
+   two lines and no more, and breaking through "7h 08m ago" reads as a fault. */
+#view-dashboard[data-shape] .shift-body .next-break .nb-piece,
+#view-dashboard[data-shape] .shift-body .next-break .nb-head { white-space: nowrap; }
+/* Every line in the Shift card keeps its own height. The card sits in a row that
+   has a height of its own, and with the default shrink the four lines inside it
+   were squeezed below their own text: the caption's descenders went under the
+   chip row's background and the next-break line was cut by the card's edge. The
+   card grows and the page scrolls instead, which is what the app already does. */
+#view-dashboard .shift-body > * {
+  flex-shrink: 0;
+}
+/* The app's own theme files paint opaque brand surfaces on the same elements the
+   skin paints glass on, and their selectors are heavier than a bare class. The
+   skin is the look now, so the glass wins on every theme: the theme keeps the
+   field behind the page and its accent, and nothing else. */
+body[data-theme] .card,
+body[data-theme] .own-stat,
+body[data-theme] .greet,
+body[data-theme] .settings-note,
+body[data-theme] .leaders-panel,
+body[data-theme] .risk-panel {
+  /* No colour in the surface: a blue-violet wash sat on every card and read as a
+     second theme colour. The light on a card is white and comes from its top edge. */
+  background:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.115), rgba(255, 255, 255, 0.032) 46%, rgba(255, 255, 255, 0.072));
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 18px;
+  box-shadow:
+    0 26px 60px -26px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+body[data-theme] .own-stat { border-radius: 14px; }
+body[data-theme] .offer-box,
+body[data-theme] .break-row,
+body[data-theme] .priority-item,
+body[data-theme] .priority-list .priority-item,
+body[data-theme] .reb-item,
+body[data-theme] .achievement {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+}
+body[data-theme] .topnav {
+  background: rgba(11, 10, 26, 0.55);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+/* The agent card and the supporter card are the app's one elevated surface in its
+   own theme, and that rule is heavier than the skin's. The skin is the look now. */
+body[data-theme] #view-dashboard .card.identity {
+  /* No colour in the surface: a blue-violet wash sat on every card and read as a
+     second theme colour. The light on a card is white and comes from its top edge. */
+  background:
+    linear-gradient(158deg, rgba(255, 255, 255, 0.115), rgba(255, 255, 255, 0.032) 46%, rgba(255, 255, 255, 0.072));
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  box-shadow:
+    0 26px 60px -26px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+body[data-theme] #view-dashboard .card.identity .target-wrap {
+  background: radial-gradient(circle at 0% 50%, rgba(255, 226, 176, 0.12), transparent 62%);
+}
+/* ============================================================================
+   THE DESIGN, not a skin of it: the orbit, the figures at their real size, the
+   grain, the tilt, the quiet loops. Scoped to the Dashboard for now.
+   ========================================================================== */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(620px 420px at 16% 4%, rgba(239, 122, 30, 0.28), transparent 62%),
+    radial-gradient(720px 520px at 94% 76%, rgba(255, 104, 188, 0.18), transparent 62%);
+  filter: blur(9px);
+  /* Decoration that ran forever, and moved the contrast under every word on the
+     page. Motion here has to say something or stay still. */
+  animation: none;
+}
+@keyframes field-drift {from { transform: translate3d(0, 0, 0) scale(1); }
+to { transform: translate3d(1.4%, -1.2%, 0) scale(1.04); }}
+#view-dashboard .card.identity.hero {
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: rotate(-0.3deg);
+}
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hero-id {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.22); line-height: 1.35}
+.hero-body {
+  display: grid;
+  grid-template-columns: 196px 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.orbit {
+  position: relative;
+  width: 196px;
+  height: 196px;
+}
+.orbit .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.orbit .ring.dash {
+  inset: 22px;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.20);
+  animation: none;
+}
+.orbit .core {
+  position: absolute;
+  inset: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95), rgba(255, 143, 51, 0.62) 46%, rgba(38, 18, 68, 0.92) 80%);
+  box-shadow: 0 30px 70px -26px rgba(239, 122, 30, 0.9), 0 0 44px -18px rgba(255, 143, 51, 0.75);
+  animation: none;
+}
+.orbit .core b {
+  font-size: 20px;
+  color: #180c33;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.orbit .core s {
+  display: block;
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #3b2a63;
+  margin-top: 4px; line-height: 1.35}
+.orbit .chipx {
+  position: absolute;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px); line-height: 1.35}
+.orbit .chipx-a { top: 4px; left: -8px; }
+.orbit .chipx-b { bottom: 6px; right: -12px; }
+.orbit .chipx .gap-figure { font-size: 11px; font-weight: 600; color: #ffe2b0; -webkit-text-fill-color: #ffe2b0; background: none; filter: none; line-height: 1.35}
+.orbit .chipx .gap-label { font-size: 11px; color: #d9c9ff; line-height: 1.35}
+.hero-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.hero-facts .agent-name { font-size: 20px; letter-spacing: -0.02em; line-height: 1.25}
+/* A figure that grows must not grow out of its card: 44px in a quarter-width strip
+   pushed "Not started" and "$0 left" over their neighbours. The size is bounded by
+   the card, and a word that still does not fit is clipped rather than overlapped. */
+#view-dashboard[data-shape] .own-stat b,
+#view-dashboard .gap-figure {
+  font-size: clamp(17px, 1.7vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  background: linear-gradient(180deg, #ffffff, #ffe2b0 76%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+}
+#view-dashboard .own-stat { min-width: 0; }
+#view-dashboard .own-stat-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-dashboard[data-shape] .own-stat { padding: 12px 14px; }
+#view-dashboard[data-shape] .own-stat .own-stat-of { font-size: 15px; line-height: 1.35}
+#view-dashboard .dash-row > .card:nth-child(2) { transform: rotate(0.25deg); }
+#view-dashboard .dash-row > .card:nth-child(3) { transform: rotate(-0.2deg); }
+@keyframes orbit-spin {from { transform: rotate(0deg); }
+to { transform: rotate(360deg); }}
+@keyframes core-breathe {0%, 100% { box-shadow: 0 30px 70px -26px rgba(239, 122, 30, 0.9), 0 0 44px -18px rgba(255, 143, 51, 0.75); }
+50% { box-shadow: 0 34px 80px -24px rgba(239, 122, 30, 1), 0 0 62px -14px rgba(255, 160, 80, 0.9); }}
+@media (prefers-reduced-motion: reduce) {.orbit .ring.dash,
+  .orbit .core,
+  body::before { animation: none; }}
+/* The hero is the big card on the left and the two small cards stack beside it,
+   the way the frame reads. Before this the three shared one row and left two dead
+   regions under the short cards. */
+#view-dashboard[data-shape="numbers"] .dash-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  grid-template-areas:
+    "hero shift"
+    "hero supporter";
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: 14px;
+}
+#view-dashboard[data-shape="numbers"] .dash-row > .shift-card { grid-area: shift; }
+#view-dashboard[data-shape="numbers"] .dash-row > .card.identity.hero { grid-area: hero; align-self: stretch; }
+#view-dashboard[data-shape="numbers"] .dash-row > .card.identity:not(.hero) { grid-area: supporter; }
+#view-dashboard[data-shape="numbers"] .hero-body { grid-template-columns: 210px 1fr; }
+#view-dashboard[data-shape="numbers"] .hero-facts .target-caption {
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+  font-size: 11px; line-height: 1.35}
+/* The hero keeps its size in the other two shapes as well: it takes the whole
+   row and the shift and supporter cards sit under it, side by side. Squeezed into
+   a third of the row it clipped the core and ran its caption under the footer. */
+#view-dashboard[data-shape="lists"] .dash-row,
+#view-dashboard[data-shape="alerts"] .dash-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "hero hero"
+    "shift supporter";
+  align-content: start;
+  gap: 14px;
+}
+#view-dashboard[data-shape="lists"] .dash-row > .card.identity.hero,
+#view-dashboard[data-shape="alerts"] .dash-row > .card.identity.hero { grid-area: hero; }
+#view-dashboard[data-shape="lists"] .dash-row > .shift-card,
+#view-dashboard[data-shape="alerts"] .dash-row > .shift-card { grid-area: shift; }
+#view-dashboard[data-shape="lists"] .dash-row > .card.identity:not(.hero),
+#view-dashboard[data-shape="alerts"] .dash-row > .card.identity:not(.hero) { grid-area: supporter; }
+/* In the narrower column beside the hero the shift caption stacks instead of
+   wrapping mid-phrase. */
+#view-dashboard[data-shape="numbers"] .shift-body .window-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+#view-dashboard[data-shape="numbers"] .shift-body .window-caption span { display: block; }
+/* ---------------------------------------------------------------- the other tabs
+
+   The Dashboard's grammar, carried across: the surface's own number at its real
+   size in the gradient, one accent per surface, a card tilted by a fraction of a
+   degree where it is not a table, and borders only where a table needs them.
+   Nothing here changes a row's height except the one figure each surface leads
+   with, and every page that grows scrolls rather than shrinking the design. */
+#view-offers .xp-value {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+#view-offers .xp-head { align-items: flex-end; }
+#view-offers .offer-box {
+  transform: rotate(-0.25deg);
+  border-radius: 14px;
+}
+#view-offers .offers-grid > .offer-box:nth-child(2n) { transform: rotate(0.3deg); }
+#view-offers .offer-box .amount {
+  font-size: 15px;
+  background: linear-gradient(180deg, #ffffff, #d9ccff 78%, #a98cff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent; line-height: 1.35}
+#view-rank .rank-cell b,
+#view-rank .rank-total b {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+#view-rank .rank-month { transform: rotate(-0.2deg); }
+@media (prefers-reduced-motion: reduce) {#view-offers .offer-box,
+  #view-offers .offers-grid > .offer-box:nth-child(2n),
+  #view-rank .rank-month { transform: none; }}
+/* The floor, closed. One line where the lists were, and a marker so the reduced
+   view is never mistaken for a broken one. */
+/* the app's own rule for this row is an id, so the gate has to name the id too */
+body.floor-closed #view-dashboard .dash-lists { display: none; }
+.floor-gate-line {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 11px;
+  color: #d9c9ff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14); line-height: 1.35}
+.agent-mode-chip {
+  color: #ffe2b0;
+  background: rgba(255, 190, 90, 0.16);
+  border-color: rgba(255, 190, 90, 0.45);
+}
+/* Agent mode: one control, two states, and the state written beside it in words. */
+.toggle-field .toggle-line { display: flex; align-items: center; gap: 10px; }
+.toggle-field .toggle {
+  appearance: none;
+  width: 42px; height: 24px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  position: relative; cursor: pointer; margin: 0;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.toggle-field .toggle::after {
+  content: '';
+  position: absolute; top: 2px; left: 2px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #f7f2f1;
+  transition: transform 0.18s ease;
+}
+.toggle-field .toggle:checked { background: rgba(251, 215, 98, 0.55); border-color: rgba(251, 215, 98, 0.8); }
+.toggle-field .toggle:checked::after { transform: translateX(18px); }
+.toggle-field .toggle-state { font-size: 11px; color: var(--muted); line-height: 1.35}
+.toggle-field .toggle-state.on { color: #ffe2b0; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {.toggle-field .toggle, .toggle-field .toggle::after { transition: none; }}
+/* Log, Floor and Ledger: the same grammar, the surface's own figure at its real
+   size, one accent, and the tilt only where a card is not a table. */
+#view-log .ln-money,
+#view-floor .radar-figures b,
+#view-floor .radar-figures strong {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+#view-log .ln-stats { align-items: end; }
+#view-log .ln-stat:nth-child(2n) { transform: rotate(0.25deg); }
+#view-log .ln-stat:nth-child(2n + 1) { transform: rotate(-0.2deg); }
+#view-ledger .ledger-card { transform: rotate(-0.15deg); }
+@media (prefers-reduced-motion: reduce) {#view-log .ln-stat,
+  #view-ledger .ledger-card { transform: none; }}
+/* What a refused account must not see on the Dashboard. His own placement stays:
+   a leaderboard position is his own standing. Another agent's night is the floor's
+   business, and the floor's support triage is a lead's surface. */
+body.floor-closed #priority-card,
+body.floor-closed #risk-chip,
+body.floor-closed #percentile-chip { display: none; }
+/* An absence can be quiet. In agent mode the floor lists are gone and the page is
+   simply shorter: the hero and the shift card sit where they always do, the
+   supporter card stays in the right column under the shift card, and the foot is
+   left empty rather than furnished with a card that would then be cut by the
+   window. Nothing is stretched to fill the height. */
+/* --------------------------------------- Breaks, Support, Rebuttals, My record,
+   Achievements: the Dashboard's grammar carried onto the surfaces that are not
+   the Dashboard. One lead figure per surface in the gradient at its real size, a
+   tilt where the box is a card and not a table, one accent each, and the empty
+   stretch under a panel lit rather than left blank. No row height changes except
+   the figure each surface leads with. */
+#view-breaks .shift-clock-figure {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+/* the minutes ride inside the figure, so they keep their own solid colour */
+#view-breaks .shift-clock-figure .shift-clock-sec {
+  -webkit-text-fill-color: #b9a7ff;
+  color: #b9a7ff;
+  font-size: 15px; line-height: 1.35}
+#view-breaks .shift-clock { transform: rotate(-0.2deg); }
+#view-breaks .breaks-card { transform: rotate(0.15deg); }
+#view-support .support-count b {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 78%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+#view-support .support-count:nth-child(2n) { transform: rotate(0.25deg); }
+#view-support .support-top { transform: rotate(-0.15deg); }
+#view-profile .profile-totals b {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+#view-profile .profile-totals .rank-cell:nth-child(3) b {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  filter: none; line-height: 1.25}
+#view-profile .profile-head { transform: rotate(-0.15deg); }
+/* Rebuttals: the read pane keeps its own space lit, so the stretch under the note
+   reads as the panel's floor rather than as a panel that failed to load. */
+#view-rebuttals .ln-reb-read {
+  background-image: radial-gradient(70% 62% at 62% 100%, rgba(239, 122, 30, 0.16), rgba(239, 122, 30, 0) 72%);
+}
+#view-rebuttals .ln-reb-reply { font-size: 15px; line-height: 1.5; }
+/* Achievements: what was earned is lit and tilted; what was not stays flat and
+   quiet, so the difference is legible before the word EARNED is read. */
+#view-achievements .achievement.earned {
+  transform: rotate(-0.25deg);
+  box-shadow: 0 10px 30px rgba(239, 122, 30, 0.16);
+}
+#view-achievements .achievement.earned:nth-child(2n) { transform: rotate(0.25deg); }
+#view-achievements .achievement.earned .achievement-icon {
+  box-shadow: 0 0 18px rgba(251, 215, 98, 0.35);
+}
+#view-achievements .achievement.locked { opacity: 0.58; }
+/* Settings: the one switch that changes the app's shape gets a band of its own. */
+#view-settings .toggle-field {
+  padding: 10px 12px;
+  margin: -4px -12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+@media (prefers-reduced-motion: reduce) {#view-breaks .shift-clock,
+  #view-breaks .breaks-card,
+  #view-support .support-count:nth-child(2n),
+  #view-support .support-top,
+  #view-profile .profile-head,
+  #view-achievements .achievement.earned,
+  #view-achievements .achievement.earned:nth-child(2n) { transform: none; }}
+/* ============================================================================
+   ONE LAYOUT SYSTEM
+
+   Every screen is built on the same twelve-column idea, one gutter and one
+   spacing scale, so a reader learns the page once. Four spacing steps only:
+   6, 10, 14, 20. One card padding, one radius. Cards in a row are equal width
+   and stretch to the tallest. Every page ends with a deliberate foot, and a
+   page that needs more room scrolls rather than clipping its last card.
+   ============================================================================ */
+:root {
+  --gutter: 14px;
+  --pad-card: 18px;
+  --s1: 6px;
+  --s2: 10px;
+  --s3: 14px;
+  --s4: 20px;
+}
+/* Every page but the Dashboard is one column of full-width blocks on one gutter. */
+.view:not(#view-dashboard) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  /* No extra bottom padding: the page already carries its own, and a stretched
+     last card plus a second padding made every page look like it scrolled. */
+  padding-bottom: 0;
+  min-height: 0;
+}
+.view:not(#view-dashboard) > * { min-width: 0; }
+/* A page shorter than the window does not end in a naked gap. The block that
+   ends the page takes the rest of the height, so the spare room sits inside a
+   panel's edge instead of reading as a hole under the content. Grow only: a
+   page taller than the window still scrolls at its own size. */
+/* The last block on a page hugs its own content. A table ends after its last row
+   plus its own padding and the page is short underneath: a page that ends early
+   reads as finished, while a card stretched to the bottom of the window with
+   three rows in it reads as hollow. This replaced a rule that stretched the last
+   block to fill the height, which is what left most of the page as one void on
+   Support, Log, Breaks and Rank. */
+#view-support > :last-child,
+#view-rank > :last-child,
+#view-achievements > :last-child,
+#view-rebuttals > :last-child,
+#view-floor > :last-child,
+#view-log > :last-child,
+#view-breaks > :last-child,
+#view-breaks > .dash-lists { flex: 0 0 auto; min-height: 0; }
+#view-breaks > .dash-lists { align-items: start; }
+#view-breaks > .dash-lists > .card { align-self: start; }
+/* A table inside a card that no longer stretches still sizes to its rows. */
+#view-support .table-scroll,
+#view-log .table-scroll,
+#view-rank .table-scroll,
+#view-floor .table-scroll { min-height: 0; height: auto; flex: 0 1 auto; }
+/* A table that hugs its rows never overflows, so no scrollbar thumb is drawn
+   beside a single empty-state row. A long table scrolls the page instead. */
+#view-log .table-scroll,
+#view-support .table-scroll,
+#view-rank .table-scroll { overflow-y: auto; flex: 0 1 auto; }
+/* ---------------------------------------------------------------- Offers
+   One row for the XP: the label left, the figure right, both on the same
+   baseline, and the submit button on the card's own right edge. */
+#view-offers .xp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+#view-offers .xp-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  justify-content: flex-end;
+}
+#view-offers .xp-foot #xp-count { margin-right: auto; }
+#view-offers .offers-grid { gap: var(--gutter); align-items: stretch; }
+#view-offers .offer-box { height: 100%; }
+/* ---------------------------------------------------------------- Log
+   The rail is two equal panels instead of half a page with a void beside it. */
+#view-log .ln-split { grid-template-columns: minmax(0, 1fr); }
+#view-log .ln-rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gutter);
+  align-items: stretch;
+}
+#view-log .ln-stat { height: 100%; }
+#view-log .ln-stats { border-left: 0; }
+/* ---------------------------------------------------------------- Support
+   Fixed columns that add up to the card, and the actions on the right edge. */
+#view-support .support-table { table-layout: fixed; width: 100%; }
+#view-support .support-table th:nth-child(1) { width: 76px; }
+#view-support .support-table th:nth-child(2) { width: 18%; }
+#view-support .support-table th:nth-child(3) { width: 11%; }
+#view-support .support-table th:nth-child(4) { width: 11%; }
+#view-support .support-table th:nth-child(5) { width: 11%; }
+#view-support .support-table th:nth-child(6) { width: 18%; }
+#view-support .support-table th:nth-child(7) { width: 196px; text-align: right; }
+#view-support .support-table td:last-child { text-align: right; }
+#view-support .support-actions { display: flex; gap: var(--s1); justify-content: flex-end; }
+/* ---------------------------------------------------------------- Settings
+   Two equal columns, every field on the same baseline, both columns ending on
+   the same line. */
+#view-settings .settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3) var(--s4);
+}
+#view-settings .settings-foot { margin-top: var(--s3); }
+/* The last field is the Update row. Left in one column it ended the page with a
+   hole the width of the other column beside it; it takes the whole row now. */
+#view-settings .settings-grid > .field-wide { grid-column: 1 / -1; }
+/* The version on the left edge of the row, Check now on the right: the two ends
+   of one line, not a short cluster with a hole beside it. */
+#view-settings .field-wide .setting-line { justify-content: space-between; }
+/* Checkboxes were the one control still drawn by the operating system: a bright
+   blue Windows box in the middle of a dark page, in every theme. */
+input[type="checkbox"] { accent-color: var(--gold); width: 15px; height: 15px; }
+/* ---------------------------------------------------------------- Rank
+   Three equal thirds over a table that shares their edges. */
+#view-rank .rank-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gutter);
+  align-items: stretch;
+}
+#view-rank .rank-days { table-layout: fixed; width: 100%; }
+/* ---------------------------------------------------------------- Breaks
+   One set of three rows at one height, and an unset time reads as an empty
+   slot waiting to be filled rather than as a value that failed. */
+#view-breaks .break-row { min-height: 58px; }
+#view-breaks .no-break-time input[type="time"] {
+  border-style: dashed;
+  opacity: 0.7;
+}
+#view-breaks .break-row .br-count { min-width: 132px; }
+/* An unset break time is a button that says so, not the browser's empty field. */
+#view-breaks .br-time { display: flex; align-items: center; }
+#view-breaks .br-time .br-time-set { display: none; }
+#view-breaks .br-time.is-empty input[type="time"] { display: none; }
+#view-breaks .br-time.is-empty .br-time-set {
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 12px; color: var(--cream);
+  background: var(--input-bg, var(--surface-2)); border: 1px dashed var(--line);
+  border-radius: 8px; padding: 7px 12px; min-width: 112px; cursor: pointer; line-height: 1.4}
+#view-breaks .br-time .br-time-set:hover { border-color: var(--gold); color: var(--gold); }
+#view-breaks .br-time .br-time-set:focus-visible { outline: none; border-color: var(--gold); }
+/* The XP bar at zero: the track carries a "0%" mark at its left end, so an empty
+   bar reads as a measured zero instead of a line that failed to draw. */
+.xp-bar { position: relative; }
+.xp-bar.is-zero .xp-fill { background: transparent; }
+.xp-bar.is-zero::after {
+  content: '0%';
+  position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+  font-size: 11px; letter-spacing: .08em; color: var(--muted);
+  font-variant-numeric: tabular-nums; pointer-events: none; line-height: 1.35}
+/* The over-target pill sits clear of the ring instead of on its edge. */
+#view-dashboard .orbit .chipx-b { bottom: -12px; right: -30px; }
+/* One identity per screen: the chip at the top of the Dashboard carries the
+   number, so the hero badge that repeated it steps out, and the rank the hero
+   pill repeated lives on the Rank tile alone. */
+#view-dashboard .hero-head .hero-id { display: none; }
+#view-dashboard .hero-head #rank-chip { display: none; }
+/* The log carries twelve columns and a trailing action cell. At 1366 that is
+   wider than the card, so the last column sat under a scrollbar and read as
+   clipped. Tighter gutters inside the table only, no change to any row height. */
+#view-log table th,
+#view-log table td { padding-left: 8px; padding-right: 8px; }
+#view-log table { font-size: 12px; line-height: 1.4}
+#view-log table th:last-child,
+#view-log table td:last-child { width: 40px; padding-left: 2px; padding-right: 2px; }
+/* ============================================================================
+   WHAT A SCREEN DOES WHEN IT IS TALLER THAN THE WINDOW
+
+   The note line under a figure used to disappear on a 768-tall laptop, which
+   hid real information on every tab: the word that tells a figure what it is.
+   The note now stays at every height, one size down, and the page says out
+   loud that there is more below instead of leaving the reader to guess.
+   ============================================================================ */
+.own-stat-note {
+  font-size: 11px;
+  line-height: 1.2;
+}
+/* The page keeps its own scrollbar width: a wider one stolen from the content
+   made tables wrap and pages that fitted start to scroll. The cue below is the
+   affordance; the scrollbar stays as the app already drew it. */
+.page { scrollbar-width: thin; }
+/* The cue lives in the footer strip, at the end of the row: it cannot cover a
+   card, it cannot scroll away, and it reads as part of the frame. */
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap; line-height: 1.35}
+.scroll-cue.hidden { display: none; }
+/* The footer row has one right-hand slot. While the cue is up it takes that
+   slot instead of the standing note, so the two never print over each other. */
+.footer.has-cue .footer-note { display: none; }
+.scroll-cue { flex: 0 0 auto; }
+/* Offers: the list keeps its own scroll, and the page is allowed to scroll with
+   it. Neither takes width from the cards. */
+#view-offers { min-height: 0; }
+#view-offers .offers-grid { scrollbar-width: thin; }
+/* ============================================================================
+   THE ORBIT, ON EVERY SURFACE
+
+   The Dashboard's orbit is the grammar, not a decoration for one card: each
+   surface carries one, and the number inside it is that surface's own lead
+   figure - open requests on Support, the campaign total on the Ledger, the
+   library count on Rebuttals, earned over total on Achievements, the agent's own
+   revenue on My record, and the agent number on Settings. A surface with no such
+   number gets none rather than an empty ring.
+   ========================================================================== */
+.orbit.sm { width: 132px; height: 132px; flex: 0 0 auto; }
+.orbit.sm .ring.dash { inset: 15px; }
+.orbit.sm .core { inset: 28px; }
+.orbit.sm .core b { font-size: 34px; line-height: 1.1; letter-spacing: -.015em}
+.orbit.sm .core s { font-size: 11px; margin-top: 2px; line-height: 1.35}
+.orbit.sm .chipx { font-size: 11px; padding: 4px 8px; line-height: 1.35}
+.orbit.sm .chipx-a { top: -4px; left: -10px; }
+.orbit.sm .chipx-b { bottom: -4px; right: -10px; }
+/* Support: the orbit leads the row, the four counts keep their grid beside it. */
+#view-support .support-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: 10px 0 6px;
+}
+#view-support .support-lead .support-counts { flex: 1 1 auto; min-width: 0; }
+#view-support .support-count b {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+#view-support .support-top { transform: rotate(-0.15deg); }
+@media (max-width: 900px) {#view-support .support-lead { flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+#view-support .support-lead .support-counts { width: 100%; }}
+/* Settings: the shared database. One block, its own accent, and the state in
+   words at the bottom so a failure reads as a sentence, not a red dot. */
+#view-settings .cloud-block {
+  margin: 0 0 var(--sp-4);
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: linear-gradient(180deg, rgba(239, 122, 30, 0.10), rgba(239, 122, 30, 0.03));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: rotate(-0.12deg);
+}
+#view-settings .cloud-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#view-settings .cloud-head strong { font-size: var(--t-lead, 15px); }
+#view-settings .cloud-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#view-settings .cloud-row .number-input { width: 160px; }
+#view-settings .cloud-state { min-height: 16px; }
+/* Ledger: the ring carries how many agents the set on screen is made of, and the
+   figure beside it is that same set's net profit for the cycle. Both come from
+   the rows the ledger actually holds, so neither can describe a board the list
+   below is not showing. */
+#view-ledger .ledger-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5, 24px);
+  padding: 6px 0 12px;
+}
+#view-ledger .ledger-fig {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+#view-ledger .ledger-fig-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted); line-height: 1.35}
+#view-ledger .ledger-fig b {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+/* A word where a total would be: the ledger has read nothing, and a money screen
+   that prints $0.00 for a set it has not seen is lying about the number. */
+#view-ledger .ledger-fig b.is-word {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  background: none;
+  color: var(--muted);
+  -webkit-text-fill-color: currentColor;
+  filter: none; line-height: 1.35}
+@media (max-width: 900px) {#view-ledger .ledger-lead { flex-direction: column; align-items: flex-start; gap: var(--sp-3, 12px); }}
+/* Rebuttals: the figure lives in the head, where it costs the list no height -
+   the two panels are the workspace and they keep the whole window. */
+#view-rebuttals .reb-fig {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  margin-left: auto;
+  padding-right: 4px;
+}
+#view-rebuttals .reb-fig-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap; line-height: 1.35}
+#view-rebuttals .reb-fig b {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+#view-rebuttals .reb-fig b.is-word {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  background: none;
+  color: var(--muted);
+  -webkit-text-fill-color: currentColor;
+  filter: none; line-height: 1.35}
+/* Achievements and Settings: the same head figure as the library tabs, in the
+   head where it costs the content no height. */
+#view-achievements .ach-fig,
+#view-settings .set-fig {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  margin-left: auto;
+  padding-right: 4px;
+}
+#view-achievements .ach-fig-label,
+#view-settings .set-fig-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap; line-height: 1.35}
+#view-achievements .ach-fig b,
+#view-settings .set-fig b {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  background: linear-gradient(180deg, #ffffff, #ffd0a8 76%, #9d80ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(239, 122, 30, 0.45));
+}
+#view-achievements .ach-fig b.is-word,
+#view-settings .set-fig b.is-word {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  background: none;
+  color: var(--muted);
+  -webkit-text-fill-color: currentColor;
+  filter: none; line-height: 1.35}
+/* ============================================================================
+   AGENT MODE
+
+   The owner's switch turns this window into an agent's view. A mode nobody can
+   see is a mode nobody can trust, so the strip sits between the nav and the page:
+   it takes its own height, it never scrolls away, and it carries the way back.
+   ========================================================================== */
+.agent-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 10px 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 215, 98, 0.45);
+  background: linear-gradient(90deg, rgba(251, 215, 98, 0.16), rgba(251, 215, 98, 0.05) 62%, rgba(239, 122, 30, 0.12));
+  color: var(--cream);
+  font-size: 12px; line-height: 1.4}
+.agent-strip b { font-size: 12px; letter-spacing: 0.04em; color: #ffe2b0; line-height: 1.4}
+.agent-strip-text { color: var(--muted); }
+.agent-strip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold, #fbd762);
+  box-shadow: 0 0 0 3px rgba(251, 215, 98, 0.18);
+  flex: 0 0 auto;
+}
+.agent-strip-exit {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 215, 98, 0.5);
+  background: rgba(251, 215, 98, 0.14);
+  color: #ffe2b0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer; line-height: 1.4}
+.agent-strip-exit:hover { background: rgba(251, 215, 98, 0.24); }
+/* Rank: a figure that cannot be read yet is a word, at a size that fits the
+   cell it sits in, never a dash where a number belongs. */
+#view-rank .rank-cell b.is-word {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #cdc4e6;
+  -webkit-text-fill-color: #cdc4e6;
+  background: none;
+  filter: none;
+}
+/* The one database line: it carries a sentence only when a person has to settle
+   something, so it must read as a warning without shouting, and take no room
+   when it is empty. */
+.cloud-line {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 176, 84, 0.35);
+  background: rgba(255, 176, 84, 0.08);
+  color: #ffe2b0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cloud-line.hidden { display: none; }
+/* ---------------------------------------------------------------- polish pass
+
+   Small, deliberate things: the month line sits with the agent's own figures, the
+   four stat cards share one height, and cards keep one gap. Nothing moved. */
+.own-month {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #cdc4e6;
+  letter-spacing: 0.01em;
+}
+.own-month.hidden { display: none; }
+/* One gap between cards, everywhere on the page. */
+.view > * + * { margin-top: 14px; }
+/* The four stat cards are one row and one height, so the row reads as a row. */
+.own-strip { align-items: stretch; }
+.own-strip > .own-stat { display: flex; flex-direction: column; justify-content: flex-start; }
+/* Numbers sit on one baseline inside their cards. */
+.own-stat > b, .own-stat > .own-figure { line-height: 1.05; }
+/* The nav carries one more tab than it did before the Daily Offers tab arrived, and
+   at a laptop width the labels ran under the right-hand chips. The row tightens
+   instead of overlapping: every tab stays reachable and nothing sits on anything. */
+@media (max-width: 1560px) {.topnav { gap: 8px; padding: 0 12px; }
+.nav { gap: 1px; }
+.nav-item { padding: 0 9px; font-size: 12px; gap: 6px; line-height: 1.4}
+.nav-sep { margin: 0 4px; }}
+@media (max-width: 1440px) {/* The icons are the first thing to go: the words are what a person reads, and
+     dropping them gives the row back more than any padding change. */
+.nav-item svg { display: none; }
+.nav-item { padding: 0 8px; }
+.topnav .chip { padding: 0 9px; }}
+/* ---------- dashboard: the strip is one quiet line, not four cards ----------
+   The skin loads after the layout sheet, so these have to say !important or the
+   four-card rules win and the line breaks into three rows. */
+#view-dashboard #own-strip {
+  display: flex !important; flex-wrap: nowrap !important; align-items: baseline !important;
+  gap: 0 12px !important; padding: 2px 4px 0 !important; margin: 0 !important;
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  white-space: nowrap; overflow: hidden;
+}
+#view-dashboard #own-strip .own-stat {
+  display: inline-flex !important; align-items: baseline !important; gap: 5px !important;
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  padding: 0 !important; margin: 0 !important; min-width: 0 !important;
+  border-radius: 0 !important; backdrop-filter: none !important;
+}
+#view-dashboard #own-strip .own-stat + .own-stat::before {
+  content: '\00b7'; color: var(--muted); margin-right: 8px;
+}
+#view-dashboard #own-strip .own-stat-label,
+#view-dashboard #own-strip .own-stat-note { display: none !important; }
+#view-dashboard #own-strip .own-stat b,
+#view-dashboard #own-strip .own-stat .own-stat-of {
+  font-size: 13px !important; font-weight: 600 !important; color: var(--muted) !important;
+  letter-spacing: 0 !important; line-height: 1.3 !important;
+  background: none !important; -webkit-text-fill-color: currentColor !important;
+  filter: none !important; white-space: nowrap !important; overflow: visible !important;
+}
+#view-dashboard #own-strip .own-stat-line { display: inline-flex !important; align-items: baseline !important; gap: 4px !important; }
+/* the one line under the hero: quiet, grey, a single row */
+#view-dashboard #own-line {
+  margin: 0 2px 2px; font-size: 12px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  letter-spacing: .01em; line-height: 1.4}
+/* the dashboard reads top to bottom in one order, whatever the DOM happens to be:
+   greeting strip, his own card, the quiet line, who needs help, the shift, the
+   lists, and the roster warning last as a line rather than a panel above the fold. */
+#view-dashboard { display: flex; flex-direction: column; }
+#view-dashboard .greet { order: -3; }
+#view-dashboard .identity.hero { order: -2; }
+#view-dashboard #own-line { order: -1; }
+#view-dashboard #alert-strip { order: 0; }
+#view-dashboard #priority-card { order: 1; }
+#view-dashboard .dash-row { order: 2; }
+#view-dashboard .dash-lists { order: 3; }
+#view-dashboard #floor-gate-line { order: 9; font-size: 12px; color: var(--muted); padding: 2px 2px 8px; line-height: 1.4}
+/* The agent number is an identifier, not a figure: it sits on one quiet line with
+   Copy, and the card keeps its height for the one number that matters. */
+#view-dashboard .identity.hero .number-row { margin-top: 4px; }
+#view-dashboard .identity.hero #own-id {
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  background: none; border: 0; padding: 0; height: auto; width: 12ch;
+  letter-spacing: .02em; line-height: 1.45}
+#view-dashboard .identity.hero .copy-btn { font-size: 11px; padding: 3px 8px; line-height: 1.35}
+#view-dashboard .identity.hero #own-month { font-size: 11px; color: var(--muted); margin: 2px 0 0; line-height: 1.35}
+#view-dashboard .identity.hero .hero-body { gap: 10px; }
+#view-dashboard .identity.hero { padding: 14px 20px 12px; }
+#view-dashboard .identity.hero .orbit { transform: scale(.86); transform-origin: left center; }
+/* the log says which of his lines the sheet has counted, on the row itself */
+.log-counted {
+  display: inline-block; margin-left: 7px; padding: 1px 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  border-radius: 999px; vertical-align: middle;
+  color: var(--muted); border: 1px solid var(--line); line-height: 1.35}
+.log-counted.all { color: var(--good); border-color: rgba(126, 214, 165, .45); }
+/* ---------- breaks: the whole shift on one strip ----------
+   Ali, Jan 2: a four-hour bar does not answer "when is my next break" on an eight
+   hour shift. The strip is the shift, the marks are the three breaks where they
+   fall, and the line shows how far into it he is. */
+.shift-strip-card { padding: 12px 18px 10px; }
+.shift-strip { position: relative; height: 54px; margin: 10px 0 2px; }
+.shift-strip-track {
+  position: absolute; left: 0; right: 0; top: 20px; height: 6px; border-radius: 999px;
+  background: var(--track); overflow: hidden;
+}
+.shift-strip-elapsed {
+  height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(251, 215, 98, .35), var(--gold));
+}
+.shift-strip-marks { position: absolute; inset: 0; }
+.shift-strip-mark { position: absolute; top: 12px; width: 2px; height: 22px; border-radius: 2px; background: var(--line-strong, #3a3a40); transform: translateX(-1px); }
+.shift-strip-mark span {
+  position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+  font-size: 11px; white-space: nowrap; color: var(--muted); line-height: 1.35}
+.shift-strip-mark.taken { background: var(--good); }
+.shift-strip-mark.taken span { color: var(--good); }
+.shift-strip-mark.running, .shift-strip-mark.due { background: var(--accent, #ef7a1e); }
+.shift-strip-mark.running span, .shift-strip-mark.due span { color: var(--accent, #ef7a1e); }
+.shift-strip-mark.missed { background: var(--bad); }
+.shift-strip-now { position: absolute; top: 8px; width: 2px; height: 30px; background: var(--cream); }
+.shift-strip-now span { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--cream); line-height: 1.35}
+.shift-strip-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); line-height: 1.35}
+/* the row's fixed time reads first, the countdown second */
+#view-breaks .br-name small b { color: var(--cream); font-weight: 600; font-size: 12px; letter-spacing: .01em; line-height: 1.4}
+#view-breaks .br-count { font-size: 12px; color: var(--muted); line-height: 1.4}
+/* the dialer panel: three blocks in one card, the subtraction shown so it can be checked */
+.shift-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; margin-bottom: 10px; }
+.shift-panel-block { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.shift-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.shift-line-label { font-size: 11px; color: var(--muted); white-space: nowrap; line-height: 1.35}
+.shift-line-value { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.45}
+.shift-line.subtract .shift-line-value { color: var(--bad); }
+.shift-line.total .shift-line-value { color: var(--cream); font-weight: 600; font-size: 15px; line-height: 1.35}
+.shift-panel-note { margin: 0 0 2px; font-size: 11px; color: var(--muted); line-height: 1.35}
+.shift-panel-empty { margin: 0 0 8px; font-size: 12px; line-height: 1.4}
+/* a time never breaks across two lines */
+#view-breaks .br-name small, #view-breaks .br-name small b { white-space: nowrap; }
+/* the shift card is the only card in its row now, so it takes the width and the
+   dialer panel gets three columns that cannot collide */
+#view-dashboard .dash-row { display: block; }
+#view-dashboard .shift-card { width: 100%; }
+.shift-panel { grid-template-columns: repeat(3, minmax(170px, 1fr)); gap: 8px 26px; }
+.shift-line-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.shift-line-value { flex: 0 0 auto; }
+#view-dashboard .dash-row { display: block !important; }
+#view-dashboard .shift-card { width: 100% !important; max-width: none !important; }
+.shift-panel { grid-template-columns: repeat(3, minmax(170px, 1fr)) !important; }
+/* the hero's right half was empty: the orbit takes its column and the facts take the
+   rest, so the target bar runs the width of the card instead of stopping in the middle */
+#view-dashboard .identity.hero .hero-body {
+  display: grid !important;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px 26px;
+}
+#view-dashboard .identity.hero .hero-facts { max-width: none !important; }
+#view-dashboard .identity.hero .target-wrap { margin-top: 6px; }
+/* the money column has one figure that matters: profit. Revenue and cost are the
+   working underneath it, not three equal lines. */
+#view-dashboard .shift-panel-block:nth-child(2) .shift-line .shift-line-value { font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.4}
+#view-dashboard .shift-panel-block:nth-child(2) .shift-line.total .shift-line-value {
+  font-size: 20px; font-weight: 600; color: var(--cream); letter-spacing: -.01em; line-height: 1.25}
+/* the stale-numbers banner is a strip, not a panel: the fact and one line of detail */
+.stale-banner, #stale-banner, .banner-stale, .not-live-banner { padding: 6px 14px !important; }
+/* Ali, Jan 2: the banner took a fifth of the screen. One strip: the age, the fact,
+   and the detail on one line at 11.5px. It is still there and still says the same
+   thing - it just stops being the biggest object on the page. */
+#stale-banner {
+  display: flex !important; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 5px 12px !important; border-radius: 8px !important;
+  font-size: 11px !important; line-height: 1.45 !important;
+}
+#stale-banner .stale-age { font-size: 11px !important; padding: 1px 7px !important; line-height: 1.35}
+#stale-banner strong { font-size: 12px !important; line-height: 1.4}
+#stale-banner #stale-detail { font-size: 11px !important; opacity: .85; line-height: 1.35}
+/* ---------- the bar: five tabs he lives in, the rest behind More ---------- */
+.nav-more-btn { display: inline-flex; align-items: center; gap: 5px; }
+.nav-more-caret { font-size: 11px; line-height: 1; opacity: .8; }
+.nav-more-btn.open { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.24); }
+.nav-more-panel {
+  position: absolute; z-index: 45; top: 54px; left: 50%; transform: translateX(-50%);
+  display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 4px;
+  padding: 8px; border-radius: 12px;
+  background: rgba(18, 18, 22, 0.98); border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, .45);
+}
+.nav-more-panel .nav-item { justify-content: flex-start; width: 100%; }
+.topnav { position: relative; }
+/* the menu has to sit above the stale strip, not under it */
+.nav-more-panel { z-index: 90 !important; }
+/* the header owns the menu: raise the whole bar above the strip below it */
+.topnav { z-index: 95 !important; }
+/* ---------- the hero card, cleaned to one measure ----------
+   Ali, Jan 2: the circle is the only measure, one line says what is left, the agent
+   number rides on the rank line, and the diagnosis moved to the footer. */
+#view-dashboard .identity.hero .target-wrap,
+#view-dashboard .identity.hero .chipx,
+#view-dashboard .identity.hero .number-row,
+#view-dashboard .identity.hero #own-month { display: none !important; }
+#view-dashboard .identity.hero .hero-line {
+  margin: 6px 0 0; font-size: 13px; color: var(--ink-info, rgba(247,242,241,.78));
+  font-variant-numeric: tabular-nums; letter-spacing: .01em; line-height: 1.45}
+#view-dashboard #own-line { display: flex; align-items: baseline; gap: 8px; }
+#view-dashboard #own-line .own-line-id { white-space: nowrap; }
+#view-dashboard #own-line .own-line-copy {
+  font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600;
+  background: none; border: 1px solid var(--line); color: var(--muted);
+  border-radius: 999px; padding: 1px 7px; cursor: pointer; line-height: 1.35}
+#view-dashboard #own-line .own-line-copy:hover { color: var(--cream); border-color: var(--line-strong, #3a3a40); }
+footer #own-diagnostic { font-size: 11px; color: var(--muted); opacity: .8; max-width: 46ch; line-height: 1.35}
+/* the details button on the stale strip */
+.stale-toggle {
+  background: none; border: 1px solid rgba(255, 255, 255, .25); color: inherit;
+  border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600;
+  letter-spacing: .04em; cursor: pointer; opacity: .9; line-height: 1.35}
+.stale-toggle:hover { opacity: 1; border-color: rgba(255, 255, 255, .5); }
+#stale-detail { flex-basis: 100%; }
+/* ---------- the hero is a horizontal panel ----------
+   Ali, Jan 2: a tall box with its content on the left is flat, and an empty right
+   half is the first thing the eye finds. One row: the circle, then the name, then
+   the one number that is not on the circle. */
+#view-dashboard .identity.hero { padding: 14px 20px !important; }
+#view-dashboard .identity.hero .hero-body {
+  grid-template-columns: 160px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 6px 22px !important;
+}
+#view-dashboard .identity.hero .orbit { width: 160px; height: 160px; transform: none !important; }
+#view-dashboard .identity.hero .ring, #view-dashboard .identity.hero .core { width: 160px; height: 160px; }
+#view-dashboard .identity.hero .core b { font-size: 20px !important; line-height: 1.25}
+#view-dashboard .identity.hero .hero-facts { display: grid; gap: 2px; justify-items: start; }
+#view-dashboard .identity.hero .agent-name { font-size: 20px !important; margin: 0 !important; display: inline-flex; align-items: center; gap: 8px; line-height: 1.25}
+#view-dashboard .identity.hero .hero-campaign {
+  font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600;
+  color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px;
+  vertical-align: middle; line-height: 1.35}
+#view-dashboard .identity.hero .hero-line {
+  margin: 0 !important; font-size: 34px !important; font-weight: 600 !important;
+  letter-spacing: -.02em; color: var(--cream); font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+#view-dashboard .identity.hero .hero-sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45}
+#view-dashboard .identity.hero .agent-meta { display: none !important; }
+/* the orb's own rings are sized for a 196px orbit: shrink them together so the glow
+   stops reaching into the text beside it */
+#view-dashboard .identity.hero .orbit { width: 150px !important; height: 150px !important; }
+#view-dashboard .identity.hero .orbit .ring { inset: 0 !important; }
+#view-dashboard .identity.hero .orbit .ring.dash { inset: 14px !important; }
+#view-dashboard .identity.hero .orbit .core { inset: 30px !important; }
+#view-dashboard .identity.hero .orbit .core b { font-size: 20px !important; line-height: 1.25}
+#view-dashboard .identity.hero .orbit .core s { font-size: 11px !important; line-height: 1.35}
+#view-dashboard .identity.hero .hero-body { grid-template-columns: 186px minmax(0, 1fr) !important; }
+#view-dashboard .identity.hero .hero-facts { padding-left: 4px; position: relative; z-index: 1; }
+/* ---------- the hero is a page header, not a box ----------
+   Ali, Jan 2: a box draws a border round whatever is inside it, and when the inside
+   stops at a third of the width the rest of the box reads as empty. The hero sits on
+   the page itself; the first real box on the screen is the list under it. */
+#view-dashboard .identity.hero {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  padding: 2px 4px 0 !important; border-radius: 0 !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#view-dashboard .identity.hero .hero-body { gap: 6px 24px !important; }
+/* the orb's glow is allowed to leave its box; nothing clips it */
+#view-dashboard .identity.hero, #view-dashboard .identity.hero .hero-body { overflow: visible !important; }
+/* "Starts at 4:00 PM" is a footnote to the chip, not a second chip */
+#view-dashboard #shift-elapsed { opacity: .65; font-size: 11px; line-height: 1.35}
+/* a page header does not need a section label over it */
+#view-dashboard .identity.hero .label:has(#rank-chip) { display: none !important; }
+/* ---------- the High priority card: a chip, a name, a number, one action ----------
+   Ali, Jan 2: the old row walked the label, the hours, the name and the button along one
+   line, and the label was a red sentence beside the name. Now the left column is who he is
+   (chip, name, id and login) and the right column is the one figure that matters with the
+   one thing he can do about it. Every row in this list is at $0 with hours left, so every
+   row carries the chip: a mark that appears on the first two rows and not the rest reads as
+   two different states. */
+#view-dashboard .priority-list .priority-item {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 10px 12px !important;
+}
+#view-dashboard .priority-list .priority-item .p-main {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0;
+}
+#view-dashboard .priority-list .priority-item .p-main .priority-mark {
+  margin: 0 0 2px !important; align-self: flex-start;
+}
+#view-dashboard .priority-list .priority-item .p-main b {
+  font-size: 13px; font-weight: 600; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+#view-dashboard .priority-list .priority-item .p-main small {
+  font-size: 11px; line-height: 1.2; opacity: .6; font-variant-numeric: tabular-nums;
+}
+#view-dashboard .priority-list .priority-item .p-side {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+}
+#view-dashboard .priority-list .priority-item .p-side .left {
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.45}
+/* ---------- Offers: the figure leads, on the page itself ----------
+   Ali, Jan 2. The tab used to open on a box that said nothing, then a form, then the one
+   number that moves - drawn as a small label with the figure pushed to the far right. The
+   page header names the tab, the XP block is the hero on the page's own background, and the
+   one action sits beside the figure instead of floating under it. */
+#view-offers .xp-hero {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  padding: 4px 4px 6px !important; border-radius: 0 !important; gap: 9px !important;
+}
+#view-offers .xp-hero .xp-head { align-items: flex-end !important; justify-content: space-between; gap: 18px; }
+#view-offers .xp-hero .xp-hero-figure { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#view-offers .xp-hero .xp-hero-label { font-size: 12px; color: var(--muted); letter-spacing: .01em; line-height: 1.4}
+#view-offers .xp-hero .xp-value {
+  font-size: 34px !important; font-weight: 600 !important; line-height: 1.05;
+  letter-spacing: -0.01em; color: var(--cream) !important; font-variant-numeric: tabular-nums;
+}
+#view-offers .xp-hero .xp-hero-side { display: flex; align-items: center; gap: 8px; }
+#view-offers .xp-hero .xp-bar { height: 6px; border-radius: 999px; overflow: hidden; }
+#view-offers .xp-hero .xp-foot { justify-content: flex-start; }
+#view-offers .xp-hero .xp-note { margin: 0; font-size: 11px; line-height: 1.45; opacity: .6; max-width: 86ch; }
+/* the zero mark sits inside the track, so the track must not clip it */
+#view-offers .xp-hero .xp-bar { overflow: visible !important; }
+#view-offers .xp-hero .xp-bar .xp-fill { border-radius: 999px; }
+/* the coach with no shift: two lines on the page, no box, and no second copy of the
+   same sentence in a chip */
+#view-offers #coach-card.is-idle {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  padding: 2px 4px 6px !important; gap: 3px !important; margin-bottom: 0 !important;
+}
+#view-offers #coach-card.is-idle .coach-head { justify-content: flex-start !important; gap: 10px; }
+#view-offers #coach-card.is-idle .coach-head .chip { display: none !important; }
+#view-offers #coach-card.is-idle .coach-title { font-size: 13px; font-weight: 500; line-height: 1.45}
+#view-offers #coach-card.is-idle .coach-suggestions { display: none !important; }
+#view-offers #coach-card.is-idle .coach-note { font-size: 11px; opacity: .6; line-height: 1.35}
+/* the explanation lines are text a person reads: keep them at the theme's muted colour
+   instead of a transparency that can fall under the contrast floor */
+#view-offers .xp-hero .xp-note { opacity: 1 !important; color: var(--muted) !important; }
+#view-offers #coach-card.is-idle .coach-note { opacity: 1 !important; color: var(--muted) !important; }
+/* The offers list was a scroll box 197px tall inside a page that does not scroll: one and
+   a half rows of twelve offers, with the rest hidden behind a second scrollbar. The tab
+   scrolls as one page and the grid takes its own height. */
+#view-offers .offers-grid-wrap { flex: 0 0 auto !important; overflow: visible !important; }
+#view-offers .offers-grid { overflow: visible !important; max-height: none !important; }
+/* The footer holds small facts, and one of them is a sentence. The sentence wraps inside
+   its own box instead of splitting the sheet line or running over the credits. */
+footer.footer { gap: 10px !important; align-items: flex-start; }
+footer.footer #footer-update, footer.footer #footer-credits { white-space: nowrap; flex: 0 0 auto; }
+footer.footer #footer-note { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.25; }
+/* ---------- the offer card: readable instructions, and one quiet resting state ----------
+   Ali, Jan 2. The notes are what he reads while the customer is on the line, so they were cut
+   at two lines in a grey that barely held on the dark card, and all twelve cards carried a
+   PENDING chip that said nothing because pending is where every offer starts. */
+#view-offers .offer-box .notes {
+  -webkit-line-clamp: 3 !important;
+  font-size: 11px !important;
+  color: var(--cream) !important;
+  opacity: .82;
+  line-height: 1.4 !important;
+}
+#view-offers .offer-box { cursor: pointer; }
+#view-offers .offer-box.expanded .notes {
+  -webkit-line-clamp: unset !important;
+  display: block !important;
+  overflow: visible !important;
+  opacity: .92;
+}
+#view-offers .offer-box .offer-state.hidden { display: none !important; }
+/* the footer: the facts and the cue on one line, the long diagnostic sentence smaller on
+   its own line under them. Ali, Jan 2: five columns squeezed into one row broke every one of
+   them in half. */
+footer.footer { flex-wrap: wrap !important; row-gap: 1px !important; }
+footer.footer #own-diagnostic {
+  flex: 1 0 100% !important; order: 20; font-size: 11px !important;
+  white-space: normal !important; line-height: 1.3; opacity: .85;
+  margin-left: 0 !important; text-align: left; max-width: none !important;
+}
+/* ---------- the offer card's small print ----------
+   Ali, Jan 2: the tier chip was too faint to read, and the two tick buttons looked dead
+   because no client was typed yet - dead is right, unreadable is not. */
+#view-offers .offer-box .step {
+  color: var(--cream) !important; opacity: .78;
+  border-color: var(--line-soft) !important;
+  font-size: 11px !important; letter-spacing: .04em !important; line-height: 1.35}
+#view-offers .offer-box .tick:disabled {
+  opacity: .72 !important;
+  border-color: var(--line) !important;
+  border-style: dashed !important;
+}
+#view-offers .offer-box .amount em { color: var(--muted); font-size: 11px; line-height: 1.35}
+/* the hint that the list is waiting for a client sits inside the list, over the first row */
+#view-offers .offers-grid-wrap { position: relative; }
+#view-offers .offers-hint {
+  margin: 0 !important; padding: 8px 14px 0 !important;
+  font-size: 11px !important; color: var(--muted) !important; line-height: 1.35}
+/* ---------- Log: one figure on the page, five columns, nothing said twice ----------
+   Ali, Jan 2. Four money cards of equal size - three of them zeros - led the tab; the header
+   repeated the same four figures; the table carried twelve columns that said the same thing
+   seven ways. Now the day's counted money is the one figure on the page, the three other
+   buckets are one quiet line under it, the header names the scope, and the row shows five
+   columns with the rest opening underneath it. */
+#view-log .ln-stats {
+  display: block !important;
+  border: 0 !important; padding: 2px 0 6px !important; height: auto !important;
+}
+#view-log .ln-stat { padding: 0 !important; border: 0 !important; }
+#view-log .ln-stat:first-child { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+#view-log .ln-stat:first-child .ln-money {
+  order: 1; flex: 1 0 100%; margin: 0 !important;
+  font-size: 34px !important; font-weight: 600 !important; line-height: 1.02; letter-spacing: -0.02em;
+}
+#view-log .ln-stat:first-child .ln-label { order: 2; font-size: 12px !important; color: var(--cream) !important; opacity: .8; line-height: 1.4}
+#view-log .ln-stat:first-child .ln-count { order: 3; font-size: 12px !important; line-height: 1.4}
+#view-log .ln-stat:first-child .ln-count::before { content: '· '; opacity: .6; }
+#view-log .ln-stat:not(:first-child) { display: inline-flex; align-items: baseline; gap: 6px; vertical-align: baseline; }
+#view-log .ln-stat:not(:first-child) .ln-label {
+  font-size: 12px !important; text-transform: lowercase; color: var(--cream) !important; opacity: .6; line-height: 1.4}
+#view-log .ln-stat:not(:first-child) .ln-money {
+  margin: 0 !important; font-size: 12px !important; font-weight: 600 !important; color: var(--cream) !important; line-height: 1.4}
+#view-log .ln-stat:not(:first-child) .ln-count { display: none !important; }
+#view-log .ln-stat:not(:first-child) + .ln-stat::before { content: '·'; opacity: .45; margin-right: 12px; }
+/* the caption belongs to the figures above it, not to a band of its own */
+#view-log .ln-notes { margin-top: -4px !important; }
+#view-log .ln-caption { font-size: 11px !important; opacity: .72; line-height: 1.35}
+/* one full-width card for the thing that matters, and no card for a list that is empty */
+#view-log .ln-split { display: block !important; }
+#view-log .ln-rail { display: block !important; width: 100% !important; }
+#view-log .ln-target { width: 100% !important; }
+#view-log .ln-unlocks:has(.unlock-log .hint:only-child) { display: none !important; }
+/* five columns: the phone, the split by pay day, the custom money and the gap open under the
+   row, and the actions live there too */
+#view-log .log-extra { display: none !important; }
+#view-log #log-table thead th:nth-child(3),
+#view-log #log-table thead th:nth-child(5),
+#view-log #log-table thead th:nth-child(6),
+#view-log #log-table thead th:nth-child(7),
+#view-log #log-table thead th:nth-child(8),
+#view-log #log-table thead th:nth-child(10),
+#view-log #log-table thead th:nth-child(12),
+#view-log #log-table thead th:nth-child(13) { display: none !important; }
+#view-log #log-rows tr.log-row-openable { cursor: pointer; }
+#view-log #log-rows tr.log-row-openable.is-open td { background: rgba(255, 255, 255, 0.05); }
+#view-log tr.log-detail td { padding: 8px 12px 12px !important; background: rgba(0, 0, 0, 0.18); }
+#view-log .log-detail-pair { display: inline-flex; align-items: baseline; gap: 6px; margin-right: 18px; }
+#view-log .log-detail-pair em { font-style: normal; font-size: 11px; color: var(--muted); line-height: 1.35}
+#view-log .log-detail-pair b { font-size: 12px; font-weight: 600; color: var(--cream); font-variant-numeric: tabular-nums; line-height: 1.4}
+#view-log .log-detail-actions { display: inline-flex; gap: 8px; margin-left: auto; float: right; }
+/* an empty table is one line, not a page of white */
+#view-log .ln-table { flex: 0 0 auto !important; }
+#view-log .ln-table .table-scroll { min-height: 0 !important; }
+/* the three other buckets, as one line under the figure */
+#view-log .ln-stat:not(:first-child) { display: none !important; }
+#view-log #band-rest {
+  margin: 2px 0 0 !important; padding: 0 !important;
+  font-size: 13px !important; color: var(--cream) !important; opacity: .62;
+  font-variant-numeric: tabular-nums; line-height: 1.45}
+/* ---------- Daily offers: the day's money leads, the rest is one line ----------
+   Ali, Jan 2. Three cards of equal size opened the tab - live sales, submitted, matched - and
+   none of them led; the settlement counters were a second row of equal figures above them. The
+   day's live sales are the hero on the page itself, what the app matched is the line under it,
+   and the settlement counters are one quiet strip. */
+#view-daily .daily-hero {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  padding: 2px 4px 0 !important; border-radius: 0 !important; display: block !important;
+}
+#view-daily .daily-hero .card-head { align-items: baseline !important; margin: 0 0 6px !important; }
+#view-daily .daily-hero .card-head h1 { font-size: 15px !important; line-height: 1.35}
+#view-daily .daily-hero .daily-figs { display: block !important; }
+#view-daily .daily-hero .daily-fig:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+#view-daily .daily-hero .daily-fig:first-child .label { flex: 1 0 100%; order: 1; font-size: 12px; line-height: 1.4}
+#view-daily .daily-hero .daily-fig:first-child b {
+  order: 2; flex: 1 0 100%; font-size: 34px !important; font-weight: 600 !important;
+  line-height: 1.02; letter-spacing: -0.02em; margin: 0 !important; color: var(--cream) !important;
+}
+#view-daily .daily-hero .daily-fig:first-child .hint { order: 3; font-size: 12px !important; color: var(--cream) !important; opacity: .62; line-height: 1.4}
+#view-daily .daily-hero .daily-fig:not(:first-child) {
+  display: inline-flex; align-items: baseline; gap: 7px; margin: 4px 18px 0 0 !important;
+  padding: 0 !important; border: 0 !important; background: none !important;
+}
+#view-daily .daily-hero .daily-fig:not(:first-child) .label { font-size: 12px; color: var(--cream); opacity: .6; text-transform: lowercase; line-height: 1.4}
+#view-daily .daily-hero .daily-fig:not(:first-child) b { font-size: 12px !important; font-weight: 600 !important; color: var(--cream) !important; margin: 0 !important; line-height: 1.4}
+#view-daily .daily-hero .daily-fig:not(:first-child) .hint { font-size: 11px !important; opacity: .7; line-height: 1.35}
+#view-daily .daily-hero .daily-source { margin: 6px 0 0 !important; font-size: 11px !important; opacity: .72; line-height: 1.35}
+/* the settlement counters: one quiet strip, not a card above the hero */
+#view-daily .settle-strip {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  padding: 6px 4px 2px !important; border-top: 1px solid var(--line-soft); border-radius: 0 !important;
+}
+#view-daily .settle-strip .card-head h2 { font-size: 12px !important; font-weight: 500 !important; opacity: .7; line-height: 1.4}
+#view-daily .settle-strip .settle-figures { display: flex !important; flex-wrap: wrap; gap: 4px 22px !important; margin: 4px 0 0 !important; }
+#view-daily .settle-strip .settle-figures > * { display: inline-flex; align-items: baseline; gap: 6px; }
+#view-daily .settle-strip #settle-note { margin: 6px 0 0 !important; font-size: 11px !important; line-height: 1.35}
+/* the hero figure sits on the page, not in a tile of its own */
+#view-daily .daily-hero .daily-fig {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  padding: 0 !important; border-radius: 0 !important;
+}
+/* the settlement counters read as one line: the word, then the figure */
+#view-daily .settle-strip .settle-figures > * {
+  display: inline-flex !important; align-items: baseline !important; gap: 7px !important;
+  flex-direction: row !important; padding: 0 !important; border: 0 !important; background: none !important;
+}
+#view-daily .settle-strip .settle-figures > * > *:first-child { font-size: 12px !important; opacity: .62; line-height: 1.4}
+#view-daily .settle-strip .settle-figures > * > *:last-child { font-size: 12px !important; font-weight: 600 !important; color: var(--cream) !important; line-height: 1.4}
+/* the mapping cell: one small cell that says map…, and a list that opens on a click */
+#view-daily .daily-map-btn {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  font: inherit; font-size: 12px; color: rgba(242,238,230,.72);
+  background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 7px; padding: 4px 10px; cursor: pointer; line-height: 1.4}
+#view-daily .daily-map-btn:hover { color: var(--cream); border-color: rgba(255,255,255,.32); }
+#view-daily .daily-map-btn.is-mapped { color: var(--cream); background: rgba(255,255,255,.07); }
+#view-daily .daily-map-tick { color: #7fd8a2; font-size: 11px; line-height: 1.35}
+.daily-map-menu {
+  position: fixed; z-index: 900; min-width: 230px; max-width: 330px; max-height: 300px; overflow-y: auto;
+  background: #12161f; border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
+  box-shadow: 0 18px 44px rgba(0,0,0,.6); padding: 5px;
+}
+.daily-map-item {
+  display: block; width: 100%; text-align: left; background: none; border: 0;
+  color: #f2eee6; font: inherit; font-size: 12px; padding: 7px 9px; border-radius: 7px; cursor: pointer; line-height: 1.4}
+.daily-map-item:hover { background: rgba(255,255,255,.09); }
+.daily-map-item.is-current { color: #e8c07d; }
+/* Rank: the month total is the page, and the two day figures are one line under it */
+#view-rank .rank-hero { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 2px 2px !important; margin: 0 0 16px !important; }
+#view-rank .rank-hero-label { margin: 0 !important; font-size: 11px !important; letter-spacing: .05em; text-transform: uppercase; color: rgba(242,238,230,.58) !important; line-height: 1.35}
+#view-rank .rank-hero-sub { text-transform: none; letter-spacing: 0; opacity: .75; }
+#view-rank .rank-hero-figure { display: block; margin: 6px 0 2px !important; font-size: 48px !important; line-height: 1.05 !important; font-weight: 600 !important; color: var(--cream) !important; letter-spacing: -.02em}
+#view-rank .rank-hero-figure.is-word { font-size: 20px !important; font-weight: 500 !important; color: rgba(242,238,230,.74) !important; line-height: 1.25}
+#view-rank .rank-hero-note { margin: 0 !important; font-size: 12px !important; color: rgba(242,238,230,.6) !important; line-height: 1.4}
+#view-rank .rank-hero-line { display: flex !important; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 13px 0 0 !important; font-size: 13px !important; color: rgba(242,238,230,.78) !important; line-height: 1.45}
+#view-rank .rank-hero-item b { font-weight: 600 !important; color: var(--cream) !important; }
+#view-rank .rank-hero-item.salb b:last-child { color: #f0a6a6 !important; }
+#view-rank .rank-hero-sep { opacity: .32; }
+#view-rank .rank-hero-month { margin-left: auto !important; font-size: 12px !important; color: rgba(242,238,230,.5) !important; line-height: 1.4}
+#view-rank .rank-rule { max-width: 80ch; margin: 10px 2px 0 !important; font-size: 12px !important; line-height: 1.55 !important; color: rgba(242,238,230,.55) !important; }
+#view-rank .rank-days-card { margin-top: 6px !important; }
+/* Rank: no box where there is nothing, and the floor place rides the hero line */
+#view-rank .rank-days-note { margin: 16px 2px 0 !important; font-size: 13px !important; color: rgba(242,238,230,.72) !important; line-height: 1.45}
+#view-rank .rank-foot { margin: 10px 2px 0 !important; font-size: 12px !important; color: rgba(242,238,230,.5) !important; line-height: 1.4}
+#view-rank .rank-hero-month { margin-left: auto !important; font-size: 12px !important; color: rgba(242,238,230,.72) !important; line-height: 1.4}
+#view-rank .rank-days-card { margin-top: 10px !important; }
+/* a line that is switched off must actually leave the page */
+#view-rank .rank-hero-line.hidden, #view-rank .rank-days-card.hidden { display: none !important; }
+#view-rank .rank-rule.hidden { display: none !important; }
+/* Achievements: what is earned takes a thin row, what is open takes the room.
+   Every colour here is a theme variable, so the three themes turn together and the
+   text keeps its contrast on all of them. No opacity on a card: a locked card is
+   quieter by its surface, not by fading its words. */
+#view-achievements .ach-hero { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 2px 2px !important; margin: 0 0 14px !important; }
+#view-achievements .ach-hero-label { margin: 0 !important; font-size: 11px !important; letter-spacing: .05em; text-transform: uppercase; color: var(--ln-text-2) !important; line-height: 1.35}
+#view-achievements .ach-hero-line { margin: 4px 0 0 !important; display: flex !important; align-items: baseline; gap: 9px; }
+#view-achievements .ach-hero-figure { font-size: 48px !important; line-height: 1.05 !important; font-weight: 600 !important; color: var(--ln-text) !important; letter-spacing: -.02em}
+#view-achievements .ach-hero-figure.is-word { font-size: 20px !important; line-height: 1.25}
+#view-achievements .ach-hero-sub { font-size: 13px !important; color: var(--ln-text-2) !important; line-height: 1.45}
+#view-achievements .ach-hero-note { margin: 6px 0 0 !important; font-size: 13px !important; color: var(--ln-text-2) !important; line-height: 1.45}
+#view-achievements .ach-earned-row { display: flex !important; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+#view-achievements .ach-badge { display: inline-flex !important; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
+  background: var(--accent-soft) !important; border: 1px solid var(--accent-line) !important; background-image: none !important; }
+#view-achievements .ach-badge-star { color: var(--accent) !important; font-size: 12px; line-height: 1.4}
+#view-achievements .ach-badge b { font-weight: 600 !important; font-size: 12px; color: var(--ln-text) !important; line-height: 1.4}
+#view-achievements .ach-badge-date { font-size: 11px; color: var(--ln-text-2) !important; line-height: 1.35}
+#view-achievements .achievements-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#view-achievements .achievement { opacity: 1 !important; transform: none !important; padding: 14px 15px !important; }
+#view-achievements .achievement.locked { opacity: 1 !important; background: var(--card) !important; background-image: none !important; border: 1px solid var(--line-soft) !important; }
+#view-achievements .achievement-icon { color: var(--ln-text-2) !important; font-size: 15px; line-height: 1; }
+#view-achievements .achievement-head b { color: var(--ln-text) !important; font-size: 13px; font-weight: 600; line-height: 1.45}
+#view-achievements .achievement-rule { margin: 5px 0 11px !important; font-size: 12px !important; color: var(--ln-text-2) !important; line-height: 1.4}
+#view-achievements .achievement-track { height: 5px; border-radius: 999px; background: var(--line-soft) !important; overflow: hidden; }
+#view-achievements .achievement-fill { height: 100%; background: var(--accent) !important; }
+#view-achievements .achievement-progress { display: flex !important; justify-content: space-between; align-items: baseline; gap: 10px; margin: 9px 0 0 !important; }
+#view-achievements .ach-count { font-size: 13px !important; font-weight: 600 !important; color: var(--ln-text) !important; line-height: 1.45}
+#view-achievements .ach-togo { font-size: 12px !important; color: var(--ln-text-2) !important; line-height: 1.4}
+@media (max-width: 980px) {#view-achievements .achievements-grid { grid-template-columns: 1fr; }}
+/* The white theme never repointed the muted text, so a pale lavender sat on paper.
+   On paper the quiet words go to ink: measured, not guessed. */
+#view-achievements .ach-badge-date::before { content: "· "; opacity: .7; }
+/* an odd last card takes the whole row instead of leaving half a row empty */
+#view-achievements .achievements-grid > .achievement:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* a card that spans the row keeps its words together on the left */
+#view-achievements .achievements-grid > .achievement:last-child:nth-child(odd) .achievement-progress { justify-content: flex-start !important; gap: 14px; }
+/* Ledger: one figure leads on the page, and the source of it is the list under it */
+#view-ledger .ledger-card { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+#view-ledger .ledger-card .card-head { border: 0 !important; padding: 0 2px !important; margin: 0 0 10px !important; }
+#view-ledger .ledger-lead { display: block !important; padding: 0 2px !important; }
+#view-ledger .ledger-fig { display: block !important; }
+#view-ledger .ledger-fig-label { display: block !important; font-size: 11px !important; letter-spacing: .05em; text-transform: uppercase; color: var(--ln-text-2) !important; line-height: 1.35}
+#view-ledger #ledger-total { display: block !important; margin: 6px 0 2px !important; font-size: 48px !important; line-height: 1.05 !important; font-weight: 600 !important; color: var(--ln-text) !important; letter-spacing: -.02em}
+#view-ledger #ledger-total.is-word { font-size: 20px !important; font-weight: 500 !important; line-height: 1.25}
+#view-ledger #ledger-fig-note { font-size: 12px !important; color: var(--ln-text-2) !important; line-height: 1.4}
+#view-ledger .ledger-body { margin-top: 20px !important; }
+#view-ledger .ledger-section { background: var(--card) !important; border: 1px solid var(--line-soft) !important; border-radius: 12px; padding: 12px 14px; }
+#view-ledger .ledger-month-note { margin: 12px 2px 0 !important; font-size: 12px !important; color: var(--ln-text-2) !important; line-height: 1.4}
+/* Rebuttals with no library: one column that says what to do, no empty reader pane */
+#view-rebuttals .ln-split.reb-empty { grid-template-columns: minmax(0, 1fr) !important; }
+#view-rebuttals .ln-split.reb-empty .ln-reb-read { display: none !important; }
+#view-rebuttals .ln-split.reb-empty .ln-reb-list { min-height: 0 !important; }
+#view-rebuttals .ln-split.reb-empty .ln-reb-setup { border-top: 0 !important; padding-top: 0 !important; }
+#view-rebuttals .ln-reb-setup:not(.hidden) { display: flex !important; align-items: baseline; justify-content: flex-start; gap: 14px; flex-wrap: wrap; }
+#view-rebuttals .ln-reb-setup .ln-reb-setup-copy { margin: 0 !important; }
+#view-rebuttals .ln-reb-setup .ln-hint { margin-left: 0 !important; }
+/* Ledger: the campaigns that carry no figure are counted once, under the list */
+#view-ledger .ledger-quiet { margin: 10px 2px 2px !important; font-size: 12px !important; color: var(--ln-text-2) !important; line-height: 1.4}
+/* Rebuttals: the library count sits under the tab's own name, not floating mid-head */
+#view-rebuttals .ln-head { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: end; row-gap: 4px; }
+#view-rebuttals .ln-head-text { grid-column: 1; grid-row: 1; }
+#view-rebuttals .ln-head-actions { grid-column: 2; grid-row: 1; }
+#view-rebuttals .reb-fig { grid-column: 1; grid-row: 2; display: flex !important; align-items: baseline; justify-content: flex-start !important; gap: 8px; margin: 0 !important; }
+#view-rebuttals .reb-fig b { font-size: 34px !important; line-height: 1 !important; letter-spacing: -.015em}
+#view-rebuttals .reb-fig b.is-word { font-size: 15px !important; line-height: 1.35}
+/* the objection rows: a list you can read at a glance, not a page of paragraphs */
+#view-rebuttals .ln-reb-item { padding: 8px 12px !important; align-items: center !important; }
+/* Settings: the page opens with the one fact it is about - can this machine read.
+   The state leads on the page's own background; the card below is how to fix it. */
+#view-settings .set-hero { display: block; padding: 2px 2px 4px !important; }
+#view-settings .set-hero-label { margin: 0 0 6px !important; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ln-text-3) !important; line-height: 1.35}
+#view-settings .set-hero-state { display: block; font-size: 34px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; color: var(--ln-text) !important; }
+#view-settings .set-hero-state.is-word { font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25}
+#view-settings .set-hero-note { margin: 8px 0 0 !important; font-size: 13px; line-height: 1.45; color: var(--ln-text-2) !important; max-width: 68ch; }
+#view-settings .set-hero-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+#view-settings .set-hero-agent { display: inline-flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--ln-text-2) !important; line-height: 1.4}
+#view-settings .set-hero-agent b { font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ln-text) !important; line-height: 1.35}
+#view-settings .set-hero-agent b.is-word { font-weight: 500; color: var(--ln-text-2) !important; }
+#view-settings .set-hero-foot .btn { font-size: 12px; padding: 4px 10px; line-height: 1.4}
+#view-settings .drive-name { min-height: 1px; }
+/* Settings, Update: one line - the version, the button, and where it reads from */
+#view-settings #set-update-field { display: flex !important; flex-direction: column; align-items: flex-start; align-self: start; gap: 8px; padding-bottom: 0 !important; }
+#view-settings #set-update-field .setting-line { justify-content: flex-start !important; gap: 14px; width: auto; }
+#view-settings #set-update-field #set-update-meta { margin: 0 !important; }
+/* Settings: six sections, each its own box with a small title, so the page reads
+   as six answers instead of one box of twenty controls. */
+#view-settings .set-section { margin-top: 16px !important; }
+#view-settings .set-section .card-head { align-items: baseline !important; }
+#view-settings .set-section .card-head h2 { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .12em !important; text-transform: uppercase !important; line-height: 1.4}
+#view-settings .set-section .card-head .hint { font-size: 12px !important; line-height: 1.4}
+/* Daily offers: nothing settled is one sentence, not four zeros */
+#view-daily .settle-figure.settle-quiet strong.is-word { font-size: 13px !important; font-weight: 500 !important; color: var(--ln-text-2) !important; letter-spacing: 0 !important; line-height: 1.45}
+/* Daily offers: with nothing logged there is no pair to make, so the column goes */
+#view-daily table.daily-no-pair th:last-child,
+#view-daily table.daily-no-pair td.daily-link { display: none !important; }
+/* ...and with nothing logged "Where it stands" says the same word on every row */
+#view-daily table.daily-no-pair th:nth-last-child(2),
+#view-daily table.daily-no-pair td:nth-last-child(2) { display: none !important; }
+/* Ledger: a campaign with no figure is a quiet row, not a line and a screen of air */
+#view-ledger .ledger-row.quiet { opacity: .58; }
+#view-ledger .ledger-row.quiet .ledger-amount { font-weight: 500 !important; font-size: 12px !important; letter-spacing: 0 !important; line-height: 1.4}
+/* Rebuttals with nothing to read yet: the panel is the whole page, so the empty
+   state sits in it instead of leaving a small card over a screen of air. */
+#view-rebuttals .ln-split:has(.ln-reb-setup:not(.hidden)) { min-height: calc(100vh - 250px) !important; align-items: stretch !important; }
+#view-rebuttals .ln-reb-setup:not(.hidden) { max-width: 680px; padding: 26px 0 !important; }
+#view-rebuttals .ln-reb-setup:not(.hidden) #reb-setup-copy { font-size: 15px !important; line-height: 1.55 !important; }
+#view-rebuttals .ln-reb-setup:not(.hidden) #reb-setup-hint { margin-top: 10px !important; font-size: 13px !important; line-height: 1.45}
+/* Rebuttals empty state: what the tab does once it is connected, in the panel. */
+#view-rebuttals .ln-reb-what { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
+#view-rebuttals .ln-reb-what li { position: relative; padding-left: 18px; font-size: 13px !important; color: var(--ln-text-2) !important; line-height: 1.45}
+#view-rebuttals .ln-reb-what li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--ln-gold, #d8a94a); opacity: .8; }
+/* Settings as categories: the rail names every one, and one panel is open at a time.
+   Nothing is hidden behind a "More" menu and nothing is buried at the bottom of a
+   long page. */
+#view-settings .set-shell { display: grid !important; grid-template-columns: 228px minmax(0, 1fr); gap: 18px; align-items: start; }
+#view-settings .set-rail { display: flex; flex-direction: column; gap: 3px; position: sticky; top: 6px; }
+#view-settings .set-rail-item { text-align: left; background: transparent; border: 1px solid transparent; color: var(--ln-text-2, #a9a6b8); padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 13px; cursor: pointer; line-height: 1.45}
+#view-settings .set-rail-item:hover { background: rgba(255,255,255,.03); }
+#view-settings .set-rail-item.on { background: #1c1d26; border-color: #2e2f3a; color: #fff; }
+#view-settings [data-cat] { display: none; }
+#view-settings [data-cat].on { display: block; }
+#view-settings .set-panels { min-height: 520px; }
+/* The logo arrives once, when the app opens, and then it stays still.
+   It is a wipe across the mark rather than a redraw: the file is the company's own
+   artwork and is never altered, so the composition lives in the timing, not the shape.
+   700ms, one time, no loop. Reduced motion shows it finished. */
+@keyframes brand-arrive {from { clip-path: inset(0 100% 0 0); opacity: .35; }
+60% { clip-path: inset(0 0 0 0); opacity: 1; }
+to { clip-path: inset(0 0 0 0); opacity: 1; }}
+.brand .brand-logo:not([hidden]),
+.brand .wordmark {
+  animation: brand-arrive 700ms cubic-bezier(.22, .61, .36, 1) both;
+  animation-iteration-count: 1;
+}
+.brand .wordmark { animation-delay: 120ms; }
+@media (prefers-reduced-motion: reduce) {.brand .brand-logo, .brand .wordmark { animation: none !important; clip-path: none !important; opacity: 1 !important; }}
+html[data-motion="reduced"] .brand .brand-logo,
+html[data-motion="reduced"] .brand .wordmark { animation: none !important; clip-path: none !important; opacity: 1 !important; }

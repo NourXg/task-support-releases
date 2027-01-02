@@ -71,6 +71,42 @@ function row(agent, { place = '', own = false, meta = '', tone = '' } = {}) {
   return node;
 }
 
+/**
+ * One place on the podium: the rank tag above, and the name and the money inside a
+ * block whose height carries the place. The heights are the whole point - the order
+ * reads before a single word is read - so they live here and not in the data.
+ */
+function podiumCol(agent, place, own) {
+  const col = document.createElement('div');
+  col.className = `col p${place}${own ? ' own' : ''}`;
+  col.dataset.id = String(agent.id);
+
+  const tag = document.createElement('div');
+  tag.className = 'place';
+  tag.textContent = place === 1 ? '1st' : place === 2 ? '2nd' : '3rd';
+
+  const pedestal = document.createElement('div');
+  pedestal.className = 'pedestal';
+
+  const name = document.createElement('div');
+  name.className = 'name';
+  name.append(document.createTextNode(agent.name || agent.id));
+  if (own) {
+    const you = document.createElement('span');
+    you.className = 'you';
+    you.textContent = 'you';
+    name.append(you);
+  }
+
+  const cash = document.createElement('div');
+  cash.className = `money${Number(agent.profit) < 0 ? ' down' : ''}`;
+  cash.textContent = money(agent.profit);
+
+  pedestal.append(name, cash);
+  col.append(tag, pedestal);
+  return col;
+}
+
 /** Where each row sits right now, keyed by agent, so a re-render can animate the move. */
 function positions() {
   const map = new Map();
@@ -103,20 +139,32 @@ function render(payload) {
     return;
   }
 
-  top.forEach((agent, index) => {
-    const place = index + 1;
-    rows.append(
-      row(agent, { place: String(place), own: String(agent.id) === ownId, tone: PODIUM[place] || '' })
-    );
+  // The podium is the first three places, drawn second-first-third so the winner
+  // stands in the middle; the fourth place and his own row sit under it as lines.
+  const podium = document.createElement('div');
+  podium.className = 'podium';
+  [
+    { agent: top[1], place: 2 },
+    { agent: top[0], place: 1 },
+    { agent: top[2], place: 3 }
+  ].forEach(({ agent, place }) => {
+    if (!agent) return;
+    podium.append(podiumCol(agent, place, String(agent.id) === ownId));
   });
+  rows.append(podium);
 
-  if (own && !inside) {
-    const sep = document.createElement('div');
-    sep.className = 'sep';
-    rows.append(sep);
-    const place = payload.rank && payload.rank.position ? `#${own.id} · place ${payload.rank.position}` : `#${own.id}`;
-    rows.append(row(own, { place: '—', own: true, meta: place }));
+  const tail = document.createElement('div');
+  tail.className = 'tail';
+  if (top[3]) {
+    tail.append(row(top[3], { place: '4', own: String(top[3].id) === ownId }));
   }
+  if (own && !inside) {
+    // His place belongs in the place column, where every other row keeps it, and the
+    // number under the name is written the same way the fourth place's is.
+    const position = payload.rank && payload.rank.position ? String(payload.rank.position) : '';
+    tail.append(row(own, { place: position || '—', own: true }));
+  }
+  if (tail.children.length) rows.append(tail);
 
   // FLIP: a row that moved slides from where it was to where it is now, and gets
   // one gold pass. Rows that did not move are untouched, so the numbers never

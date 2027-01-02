@@ -1,0 +1,1023 @@
+/* ---------- TANIS signature motion: one shot per theme ----------
+   Ali's rule (Jan 2): the app opens with a real animation of its own, a different one
+   for each theme, and it must cost nothing while the shift runs. So every rule below
+   runs ONCE (iteration 1, both) and ends on a still frame: after about two seconds the
+   window paints a static gradient with no animation and no timer left running.
+   Reduced motion keeps the shape and drops the travel. */
+.brand { position: relative; }
+/* The light layer: a highlight that crosses the wordmark once. */
+.brand::before {
+  content: '';
+  position: absolute;
+  inset: -4px -10px;
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0;
+  background-size: 260% 100%;
+  background-position: 145% 0;
+  mix-blend-mode: screen;
+  z-index: 1;
+}
+/* ---------- Black: a thin blade of light crosses the mark, a gold rule draws out of
+   it, and the room blooms once into a still vignette */
+@keyframes tanis-sweep {0% { background-position: 155% 0; opacity: 0; }
+10% { opacity: 1; }
+82% { opacity: .9; }
+100% { background-position: -55% 0; opacity: 0; }}
+@keyframes tanis-rule-black {0% { transform: scaleX(0); opacity: 0; }
+35% { opacity: 1; }
+100% { transform: scaleX(1); opacity: .45; }}
+@keyframes tanis-bg-black {0% { opacity: 0; transform: scale(1.08) translateY(-6px); }
+45% { opacity: .6; }
+100% { opacity: .36; transform: none; }}
+/* ---------- Tanis: the mark lifts out of a blur while a gold-violet edge light passes,
+   and the aurora behind it rises once into a still vignette */
+@keyframes tanis-sweep-soft {0% { background-position: 150% 0; opacity: 0; }
+22% { opacity: .8; }
+100% { background-position: -50% 0; opacity: 0; }}
+@keyframes tanis-silk-rise {0% { opacity: 0; transform: translateY(7px); filter: blur(4px); letter-spacing: 1.1px; }
+100% { opacity: 1; transform: none; filter: blur(0); letter-spacing: .2px; }}
+@keyframes tanis-halo-tanis {0% { opacity: 0; transform: translateX(-10px); }
+45% { opacity: .8; }
+100% { opacity: .22; transform: none; }}
+@keyframes tanis-bg-rise {0% { opacity: 0; transform: translateY(18px) scale(1.04); }
+50% { opacity: .55; }
+100% { opacity: .34; transform: none; }}
+/* ---------- Christmas: one flurry falls behind the header, the mark catches a warm
+   gold glint, then everything holds still */
+@keyframes tanis-brand-glint {0% { filter: drop-shadow(0 0 0 rgba(251, 215, 98, 0)); }
+40% { filter: drop-shadow(0 0 8px rgba(251, 215, 98, .45)); }
+100% { filter: drop-shadow(0 0 2px rgba(251, 215, 98, .16)); }}
+@keyframes tanis-halo-christmas {0% { opacity: 0; }
+45% { opacity: .7; }
+100% { opacity: .18; }}
+@keyframes tanis-bg-warm {0% { opacity: 0; transform: scale(1.05); }
+50% { opacity: .5; }
+100% { opacity: .32; transform: none; }}
+@keyframes tanis-snow-once {0% { opacity: 0; background-position: 0 -40px; }
+15% { opacity: .9; }
+75% { opacity: .5; }
+100% { opacity: 0; background-position: 0 120px; }}
+/* ---------- Reduced motion: the shape stays, the travel does not.
+   One short fade on the mark, nothing on the background. */
+html[data-motion="reduced"] .brand::before,
+html[data-motion="reduced"] .brand::after,
+html[data-motion="reduced"] #bg-motion,
+html[data-motion="reduced"] #bg-motion::after {
+  animation: none !important;
+}
+html[data-motion="reduced"] .brand::before { opacity: 0 !important; }
+html[data-motion="reduced"] .brand::after { opacity: .18 !important; }
+html[data-motion="reduced"] #bg-motion { opacity: .35 !important; }
+html[data-motion="reduced"] .wordmark { animation: tanis-fade-in .2s ease-out both !important; }
+@keyframes tanis-fade-in {from { opacity: 0; }
+to { opacity: 1; }}
+/* ---------- Black: the tab's content sits on a glass sheet ----------
+   Ali, Jan 2: the animation must be felt behind the content, not watched. One blurred
+   sheet per tab (one compositing layer, not one per card) plus translucent cards, so
+   the room moves behind the numbers while the numbers stay fully readable. */
+/* ---------- no continuous motion ----------
+   Ali, Jan 2: the app runs through an 8-hour shift, so nothing loops. The three
+   decorations that used to run forever (the ring's orbit, the core's breathing and the
+   priority pulse) are still: their state is carried by colour and position, which never
+   costs a frame. */
+.ring, .core, .priority-item, .brand, .brand::before, .brand::after, #bg-motion {
+  animation-iteration-count: 1;
+}
+.ring, .core, .priority-item { animation: none !important; }
+.priority-item::before, .priority-item::after { animation: none !important; }
+/* ---------- Tanis and Christmas: the same glass sheet, in each theme's own colour ---------- */
+/* ---------- Floor: quiet rows, fixed numbers, a podium that speaks once ----------
+   Ali, Jan 2: the sentence beside every name drowned the number. One mark carries the
+   state, the detail lives in the tooltip, the columns stop moving when a figure grows,
+   and only the first three places are marked - once, when the tab opens.
+   The podium owns gold, silver and bronze. The Performance column is the sheet's own
+   tier and gets no metal of its own, so the two can never be read as the same thing. */
+/* Nine pixels, not seven: at arm's length on a wall screen seven disappeared. The
+   shape carries the state as well as the colour, so it survives a colour-blind eye. */
+.radar-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+}
+.radar-dot.moving { background: #6fd39a; box-shadow: 0 0 0 1px rgba(111, 211, 154, .3); }
+.radar-dot.stopped { background: transparent; border: 2px solid #9a9aa2; }
+.radar-dot.off { background: #d9a25c; border-radius: 2px; }
+/* The header legend: the same mark the rows use, next to the word it means. */
+.floor-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap; line-height: 1.35}
+.floor-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.floor-legend-item .radar-dot { margin-left: 0; }
+.floor-legend-sep { opacity: .5; margin: 0 2px; }
+/* In variant B the mark is an edge, so the legend shows a short edge instead. */
+.state-edge {
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+.state-edge.moving { background: #6fd39a; }
+.state-edge.stopped { background: #9a9aa2; }
+.state-edge.off { background: #d9a25c; }
+/* Every figure in the table takes the same width, so a growing number never nudges a
+   column, and every row keeps the same height so the list never breathes. */
+.mp-row td,
+#floor-rows td,
+#agent-rows td,
+.floor-table td {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.mp-row,
+#floor-rows tr,
+#agent-rows tr { height: 34px; }
+.mp-row td,
+#agent-rows td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-row td.col-campaign,
+#agent-rows td.col-campaign { max-width: 90px; }
+/* Variant B: the state is a colour on the row's own edge, so the name line is text
+   only. The transparent edge on every row keeps the numbers in one straight line. */
+#agent-rows td.col-pos { border-left: 3px solid transparent; }
+#agent-rows tr.state-moving td.col-pos { border-left-color: #6fd39a; }
+#agent-rows tr.state-stopped td.col-pos { border-left-color: #9a9aa2; }
+#agent-rows tr.state-off td.col-pos { border-left-color: #d9a25c; }
+/* The profit bar sits under the figure, its length the size of the number against the
+   biggest one on the floor. It is decoration with a job, so it never carries text. */
+.profit-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; line-height: 1.05; }
+.profit-bar { display: block; width: 100%; min-width: 34px; height: 2px; border-radius: 1px; background: var(--track); overflow: hidden; }
+.profit-bar i { display: block; height: 100%; border-radius: 1px; background: var(--gold); opacity: .75; }
+.profit-bar.neg i { background: var(--bad); }
+.profit-bar.pos i { background: var(--gold); }
+/* The sheet's performance tier: grey segments and the sheet's own word. */
+.perf-tier { display: inline-flex; align-items: center; gap: 7px; }
+.perf-bar { display: inline-flex; gap: 2px; }
+.perf-bar i { display: block; width: 7px; height: 7px; border-radius: 2px; background: var(--line); }
+.perf-bar i.on { background: var(--muted); opacity: .8; }
+.perf-word { color: var(--muted); font-size: 11px; letter-spacing: .02em; text-transform: capitalize; line-height: 1.35}
+/* ---- Variant B: the first three are the screen ---- */
+.podium-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.podium-card {
+  position: relative;
+  padding: 14px 16px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-raised);
+  overflow: hidden;
+}
+.podium-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+}
+.podium-card.p1::before { background: var(--gold); }
+.podium-card.p2::before { background: var(--silver); }
+.podium-card.p3::before { background: var(--bronze); }
+.pc-place { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); line-height: 1.35}
+.podium-card.p1 .pc-place { color: var(--gold); }
+.podium-card.p2 .pc-place { color: var(--silver); }
+.podium-card.p3 .pc-place { color: var(--bronze); }
+.pc-name { margin-top: 6px; font-size: 13px; color: var(--cream); display: flex; align-items: center; gap: 6px; line-height: 1.45}
+.pc-profit { margin-top: 4px; font-size: 20px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; text-align: left; }
+.pc-profit.pos { color: var(--cream); }
+.pc-track { margin-top: 9px; height: 3px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.pc-track i { display: block; height: 100%; border-radius: 2px; background: var(--gold); opacity: .8; }
+.pc-track.neg i { background: var(--bad); }
+.podium-card.p2 .pc-track i { background: var(--silver); }
+.podium-card.p3 .pc-track i { background: var(--bronze); }
+.pc-state { margin-top: 10px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); line-height: 1.35}
+.pc-state .radar-dot { margin-left: 0; }
+/* The three cards arrive once, in order, then stay still. */
+.podium-card.podium-in { animation: podium-card-in .5s cubic-bezier(.22, .8, .25, 1) both; }
+.podium-card.p1.podium-in { animation-delay: .04s; }
+.podium-card.p2.podium-in { animation-delay: .11s; }
+.podium-card.p3.podium-in { animation-delay: .18s; }
+@keyframes podium-card-in {from { opacity: 0; transform: translateY(8px); }
+to { opacity: 1; transform: none; }}
+/* The podium mark in the table (variant A): a colour on the left edge, gold, silver,
+   bronze. The animation rides on .mp-row, which the motion pass adds; the still mark
+   is on the plain class so Reduce motion keeps it. */
+#agent-rows tr.podium-1 { box-shadow: inset 3px 0 0 rgba(251, 215, 98, .55); background: linear-gradient(90deg, rgba(251, 215, 98, .06), transparent 55%); }
+#agent-rows tr.podium-2 { box-shadow: inset 3px 0 0 rgba(207, 214, 221, .45); background: linear-gradient(90deg, rgba(207, 214, 221, .05), transparent 55%); }
+#agent-rows tr.podium-3 { box-shadow: inset 3px 0 0 rgba(216, 160, 106, .45); background: linear-gradient(90deg, rgba(216, 160, 106, .05), transparent 55%); }
+#agent-rows tr.podium-1 td.col-pos { color: var(--gold); font-weight: 600; }
+#agent-rows tr.podium-2 td.col-pos { color: var(--silver); font-weight: 600; }
+#agent-rows tr.podium-3 td.col-pos { color: var(--bronze); font-weight: 600; }
+.mp-row.podium-1 { animation: podium-gold 1.1s cubic-bezier(.22, .8, .25, 1) .05s 1 both; }
+.mp-row.podium-2 { animation: podium-silver 1.1s cubic-bezier(.22, .8, .25, 1) .13s 1 both; }
+.mp-row.podium-3 { animation: podium-bronze 1.1s cubic-bezier(.22, .8, .25, 1) .21s 1 both; }
+@keyframes podium-gold {0% { background: rgba(251, 215, 98, 0); box-shadow: inset 3px 0 0 rgba(251, 215, 98, 0); }
+35% { background: rgba(251, 215, 98, .16); box-shadow: inset 3px 0 0 rgba(251, 215, 98, .9); }
+100% { background: rgba(251, 215, 98, .06); box-shadow: inset 3px 0 0 rgba(251, 215, 98, .55); }}
+@keyframes podium-silver {0% { background: rgba(207, 214, 221, 0); box-shadow: inset 3px 0 0 rgba(207, 214, 221, 0); }
+35% { background: rgba(207, 214, 221, .13); box-shadow: inset 3px 0 0 rgba(207, 214, 221, .8); }
+100% { background: rgba(207, 214, 221, .05); box-shadow: inset 3px 0 0 rgba(207, 214, 221, .45); }}
+@keyframes podium-bronze {0% { background: rgba(216, 160, 106, 0); box-shadow: inset 3px 0 0 rgba(216, 160, 106, 0); }
+35% { background: rgba(216, 160, 106, .14); box-shadow: inset 3px 0 0 rgba(216, 160, 106, .8); }
+100% { background: rgba(216, 160, 106, .05); box-shadow: inset 3px 0 0 rgba(216, 160, 106, .45); }}
+html[data-motion="reduced"] .mp-row.podium-1,
+html[data-motion="reduced"] .mp-row.podium-2,
+html[data-motion="reduced"] .mp-row.podium-3,
+html[data-motion="reduced"] .podium-card { animation: none !important; }
+/* ───────────────────────── one colour system, applied last ─────────────────────
+   This file loads last, so this block is what the screen actually uses. Every
+   surface is an opaque token on one cool-neutral ground; a theme changes the
+   accent only. Mixing a warm ground with a cool surface was what made the app read
+   as "not quite right" without anyone being able to say why. */
+body, body[data-theme] {
+  --bg-page: #0B0B0F;
+  --bg-raise: #12131A;
+  --bg-inset: #0A0A0D;
+  --line: #262832;
+  --line-soft: #1C1E26;
+  --text: #ECEAF2;
+  --text-2: #A8A5B8;
+  --text-3: #8A879C;
+  --accent: #EF7A1E;
+  --accent-hover: #FF8F33;
+  --accent-ink: #1A0D00;
+  background: var(--bg-page) !important;
+  background-image: none !important;
+  color: var(--text);
+}
+/* Black is the neutral one: the accent is the text colour itself. */
+/* One surface token, opaque, everywhere a panel is drawn. */
+.card,
+.topnav,
+.statusbar,
+footer,
+.ln-panel,
+.ln-head,
+.set-rail,
+.set-panel,
+.ledger-card,
+.radar-card {
+  background-color: var(--bg-raise) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+}
+.topnav, .statusbar, footer { background-color: #0D0E13 !important; }
+input, select, textarea {
+  background-color: var(--bg-inset) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+}
+/* Status colours never follow the theme. A theme changes the identity, not the
+   meaning: "needs help now" must not turn green because the season's accent is
+   green. Warning, danger and success are fixed in every theme. */
+body[data-theme] .priority-item,
+body[data-theme] #view-dashboard .priority-item,
+body[data-theme] .priority-item.urgent,
+body[data-theme] #view-dashboard .priority-item.urgent {
+  background-color: rgba(240, 114, 107, 0.10) !important;
+  background-image: none !important;
+  border-color: rgba(240, 114, 107, 0.45) !important;
+}
+body[data-theme] .priority-item .priority-mark,
+body[data-theme] .priority-item.urgent .priority-mark {
+  color: #F0726B !important;
+}
+body[data-theme] .priority-item .p-side,
+body[data-theme] .priority-item .p-side .num {
+  color: #E0A13C !important;
+}
+body[data-theme] .priority-item .p-side *,
+body[data-theme] .priority-item .p-side .num,
+body[data-theme] .priority-item .p-side small { color: #E0A13C !important; }
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE COLOUR SYSTEM — three themes, one grammar.
+   This is the last stylesheet the app loads, so what is written here is what the
+   screen uses. A theme changes the ground, the surface family, the accent and the
+   shadow; it never changes what a colour means. Status colours (--ok · --warn ·
+   --bad) are fixed in every theme, because "needs help now" must not turn green
+   because the theme is green.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@property --ring-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+body[data-theme="sage"] {
+  /* ground and surfaces */
+  --bg-page: #131B12;
+  --bg-raise: #18231A;
+  --bg-inset: #0E140E;
+  --canvas: #131B12;
+  --surface: #18231A;
+  --raised: #212C23;
+  --sunken: #0E140E;
+  --page: #131B12;
+  --card: #18231A;
+  --card-raised: #212C23;
+  --surface-2: #212C23;
+  --input-bg: #0E140E;
+
+  /* lines */
+  --border: #243026;
+  --border-subtle: #1C271D;
+  --line: #243026;
+  --line-soft: #1C271D;
+  --line-strong: #475248;
+
+  /* text */
+  --text: #E9EFE4;
+  --text-2: #A9B8A2;
+  --text-3: #84957F;
+  --cream: #E9EFE4;
+  --muted: #A9B8A2;
+
+  /* the accent: this theme's own colour, spent on the target and on selection */
+  --accent: #9CAF88;
+  --accent-hover: #B1D4AA;
+  --accent-ink: #10170F;
+  --accent-soft: rgba(156, 175, 136, .16);
+  --accent-line: rgba(156, 175, 136, .45);
+  --accent-halo: rgba(156, 175, 136, .08);
+  --accent-on: #10170F;
+  --gold: #9CAF88;
+  --gold-dim: rgba(156, 175, 136, .16);
+  --on-gold: #10170F;
+  --violet: #9CAF88;
+  --ln-accent: #9CAF88;
+  --ln-accent-hover: #B1D4AA;
+  --ln-accent-text: #C6D8B8;
+  --ln-accent-on: #10170F;
+  --ln-accent-soft: rgba(156, 175, 136, .16);
+  --ln-accent-line: rgba(156, 175, 136, .45);
+
+  /* meanings: the same in every theme */
+  --ok: #B1D4AA;
+  --good: #B1D4AA;
+  --warn: #D6B06A;
+  --bad: #DE8A7C;
+  --danger: #DE8A7C;
+
+  /* the linear surfaces (Log, Offers) read from the same ground */
+  --ln-canvas: transparent;
+  --ln-nav: #151E15;
+  --ln-surface: #18231A;
+  --ln-surface-2: #212C23;
+  --ln-field: #0E140E;
+  --ln-hover: #273128;
+  --ln-line: #243026;
+  --ln-line-soft: #1C271D;
+  --ln-line-strong: #475248;
+  --ln-veil: #212C23;
+  --ln-veil-soft: #162017;
+  --ln-text: #E9EFE4;
+  --ln-text-2: #A9B8A2;
+  --ln-text-3: #84957F;
+  --ln-warn: #D6B06A;
+  --ln-bad: #DE8A7C;
+
+  /* the shadow is the theme's own colour, never black */
+  --shadow-1: 0 2px 6px rgba(58, 84, 52, .30), inset 0 1px 0 rgba(177, 212, 170, .05);
+  --shadow-2: 0 18px 42px rgba(58, 84, 52, .38), inset 0 1px 0 rgba(177, 212, 170, .05);
+  --shadow-3: 0 26px 56px rgba(58, 84, 52, .48), inset 0 1px 0 rgba(177, 212, 170, .05);
+  --sh-1: 0 2px 6px rgba(58, 84, 52, .30);
+  --sh-2: 0 18px 42px rgba(58, 84, 52, .38);
+  --sh-3: 0 26px 56px rgba(58, 84, 52, .48);
+
+  /* the raised pill in the nav, and the strip above the page */
+  --pill: #2A3729;
+  --nav-bg: #151E15;
+  --cap-bg: #141D14;
+  --track: #0E140E;
+  --track-line: #243026;
+}
+/* Olive & Sage: text 13.86 · text2 7.78 · text3 5.09 · accent 6.88 · ink-on-accent 7.73 · warn 7.94 · bad 6.21 */
+body[data-theme="violet"] {
+  /* ground and surfaces */
+  --bg-page: #16142E;
+  --bg-raise: #1E1B4B;
+  --bg-inset: #100F22;
+  --canvas: #16142E;
+  --surface: #1E1B4B;
+  --raised: #272453;
+  --sunken: #100F22;
+  --page: #16142E;
+  --card: #1E1B4B;
+  --card-raised: #272453;
+  --surface-2: #272453;
+  --input-bg: #100F22;
+
+  /* lines */
+  --border: #2C2860;
+  --border-subtle: #221F4A;
+  --line: #2C2860;
+  --line-soft: #221F4A;
+  --line-strong: #4F4B7D;
+
+  /* text */
+  --text: #EDEBFF;
+  --text-2: #B3AEE6;
+  --text-3: #8F8AC2;
+  --cream: #EDEBFF;
+  --muted: #B3AEE6;
+
+  /* the accent: this theme's own colour, spent on the target and on selection */
+  --accent: #A78BFA;
+  --accent-hover: #BFAAFF;
+  --accent-ink: #150F2E;
+  --accent-soft: rgba(167, 139, 250, .16);
+  --accent-line: rgba(167, 139, 250, .45);
+  --accent-halo: rgba(167, 139, 250, .08);
+  --accent-on: #150F2E;
+  --gold: #A78BFA;
+  --gold-dim: rgba(167, 139, 250, .16);
+  --on-gold: #150F2E;
+  --violet: #A78BFA;
+  --ln-accent: #A78BFA;
+  --ln-accent-hover: #BFAAFF;
+  --ln-accent-text: #CDBFFF;
+  --ln-accent-on: #150F2E;
+  --ln-accent-soft: rgba(167, 139, 250, .16);
+  --ln-accent-line: rgba(167, 139, 250, .45);
+
+  /* meanings: the same in every theme */
+  --ok: #4FB98D;
+  --good: #4FB98D;
+  --warn: #E0B75C;
+  --bad: #F07E8E;
+  --danger: #F07E8E;
+
+  /* the linear surfaces (Log, Offers) read from the same ground */
+  --ln-canvas: transparent;
+  --ln-nav: #191638;
+  --ln-surface: #1E1B4B;
+  --ln-surface-2: #272453;
+  --ln-field: #100F22;
+  --ln-hover: #2C2A58;
+  --ln-line: #2C2860;
+  --ln-line-soft: #221F4A;
+  --ln-line-strong: #4F4B7D;
+  --ln-veil: #272453;
+  --ln-veil-soft: #1B1941;
+  --ln-text: #EDEBFF;
+  --ln-text-2: #B3AEE6;
+  --ln-text-3: #8F8AC2;
+  --ln-warn: #E0B75C;
+  --ln-bad: #F07E8E;
+
+  /* the shadow is the theme's own colour, never black */
+  --shadow-1: 0 2px 6px rgba(49, 46, 129, .42), inset 0 1px 0 rgba(167, 139, 250, .08);
+  --shadow-2: 0 18px 42px rgba(49, 46, 129, .55), inset 0 1px 0 rgba(167, 139, 250, .08);
+  --shadow-3: 0 26px 56px rgba(49, 46, 129, .66), inset 0 1px 0 rgba(167, 139, 250, .08);
+  --sh-1: 0 2px 6px rgba(49, 46, 129, .42);
+  --sh-2: 0 18px 42px rgba(49, 46, 129, .55);
+  --sh-3: 0 26px 56px rgba(49, 46, 129, .66);
+
+  /* the raised pill in the nav, and the strip above the page */
+  --pill: #312B64;
+  --nav-bg: #191638;
+  --cap-bg: #181635;
+  --track: #100F22;
+  --track-line: #2C2860;
+}
+/* Midnight Violet: text 13.65 · text2 7.70 · text3 5.01 · accent 5.87 · ink-on-accent 6.77 · warn 8.45 · bad 6.15 */
+body[data-theme="navy"] {
+  /* ground and surfaces */
+  --bg-page: #0A0F1E;
+  --bg-raise: #111A33;
+  --bg-inset: #080C17;
+  --canvas: #0A0F1E;
+  --surface: #111A33;
+  --raised: #1B233C;
+  --sunken: #080C17;
+  --page: #0A0F1E;
+  --card: #111A33;
+  --card-raised: #1B233C;
+  --surface-2: #1B233C;
+  --input-bg: #080C17;
+
+  /* lines */
+  --border: #1E2945;
+  --border-subtle: #151D33;
+  --line: #1E2945;
+  --line-soft: #151D33;
+  --line-strong: #424C65;
+
+  /* text */
+  --text: #E8ECF6;
+  --text-2: #93A0B4;
+  --text-3: #7A8798;
+  --cream: #E8ECF6;
+  --muted: #93A0B4;
+
+  /* the accent: this theme's own colour, spent on the target and on selection */
+  --accent: #38E1FF;
+  --accent-hover: #6BE9FF;
+  --accent-ink: #04141A;
+  --accent-soft: rgba(56, 225, 255, .16);
+  --accent-line: rgba(56, 225, 255, .45);
+  --accent-halo: rgba(56, 225, 255, .08);
+  --accent-on: #04141A;
+  --gold: #38E1FF;
+  --gold-dim: rgba(56, 225, 255, .16);
+  --on-gold: #04141A;
+  --violet: #38E1FF;
+  --ln-accent: #38E1FF;
+  --ln-accent-hover: #6BE9FF;
+  --ln-accent-text: #8DF0FF;
+  --ln-accent-on: #04141A;
+  --ln-accent-soft: rgba(56, 225, 255, .16);
+  --ln-accent-line: rgba(56, 225, 255, .45);
+
+  /* meanings: the same in every theme */
+  --ok: #3DD68C;
+  --good: #3DD68C;
+  --warn: #E0A83C;
+  --bad: #F06A6A;
+  --danger: #F06A6A;
+
+  /* the linear surfaces (Log, Offers) read from the same ground */
+  --ln-canvas: transparent;
+  --ln-nav: #0C1325;
+  --ln-surface: #111A33;
+  --ln-surface-2: #1B233C;
+  --ln-field: #080C17;
+  --ln-hover: #202941;
+  --ln-line: #1E2945;
+  --ln-line-soft: #151D33;
+  --ln-line-strong: #424C65;
+  --ln-veil: #1B233C;
+  --ln-veil-soft: #0F162C;
+  --ln-text: #E8ECF6;
+  --ln-text-2: #93A0B4;
+  --ln-text-3: #7A8798;
+  --ln-warn: #E0A83C;
+  --ln-bad: #F06A6A;
+
+  /* the shadow is the theme's own colour, never black */
+  --shadow-1: 0 2px 6px rgba(6, 40, 70, .46), inset 0 1px 0 rgba(56, 225, 255, .07);
+  --shadow-2: 0 18px 42px rgba(6, 40, 70, .60), inset 0 1px 0 rgba(56, 225, 255, .07);
+  --shadow-3: 0 26px 56px rgba(6, 40, 70, .70), inset 0 1px 0 rgba(56, 225, 255, .07);
+  --sh-1: 0 2px 6px rgba(6, 40, 70, .46);
+  --sh-2: 0 18px 42px rgba(6, 40, 70, .60);
+  --sh-3: 0 26px 56px rgba(6, 40, 70, .70);
+
+  /* the raised pill in the nav, and the strip above the page */
+  --pill: #163650;
+  --nav-bg: #0C1325;
+  --cap-bg: #0C1223;
+  --track: #080C17;
+  --track-line: #1E2945;
+}
+/* Deep Navy: text 14.56 · text2 6.50 · text3 4.71 · accent 10.97 · ink-on-accent 11.95 · warn 8.07 · bad 5.72 */
+/* ───────────────────────── the surfaces of the three themes ─────────────────────
+   The tokens above are the colour system; these rules are where the app spends it.
+   Everything is opaque: no gradient under a word, no glow, no orb. */
+body[data-theme] .card,
+body[data-theme] .ln-panel,
+body[data-theme] .ln-head,
+body[data-theme] .set-rail,
+body[data-theme] .set-panel,
+body[data-theme] .ledger-card,
+body[data-theme] .radar-card,
+body[data-theme] .greet {
+  background-color: var(--bg-raise) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow-2) !important;
+}
+body[data-theme] .topnav,
+body[data-theme] .statusbar,
+body[data-theme] footer {
+  background-color: var(--nav-bg, var(--bg-page)) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+}
+body[data-theme] .nav-item.active {
+  background: var(--pill) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+  box-shadow: var(--shadow-1) !important;
+}
+body[data-theme] input,
+body[data-theme] select,
+body[data-theme] textarea {
+  background-color: var(--bg-inset) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+}
+/* ───────────────────────── one motion per theme ────────────────────────────────
+   Each theme moves one thing, once, when the screen arrives: sage draws the ring,
+   violet lifts the card, navy sweeps the bar. Nothing loops, and reduced motion
+   turns all three into a still. */
+@keyframes tanis-ring-draw { from { --ring-angle: 0deg; } }
+@keyframes tanis-card-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tanis-bar-sweep {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+body[data-theme="sage"] .view.is-entering .dash-ring { animation: tanis-ring-draw 320ms cubic-bezier(.2, .8, .2, 1) both; }
+body[data-theme="violet"] .view.is-entering > .card,
+body[data-theme="violet"] .view.is-entering > .dash-trio > .card { animation: tanis-card-rise 300ms cubic-bezier(.16, 1, .3, 1) both; }
+body[data-theme="navy"] .view.is-entering .target-fill,
+body[data-theme="navy"] .view.is-entering .window-fill,
+body[data-theme="navy"] .view.is-entering .xp-fill {
+  transform-origin: left center;
+  animation: tanis-bar-sweep 240ms ease-out both;
+}
+html[data-motion="reduced"] body[data-theme="sage"] .view.is-entering .dash-ring,
+html[data-motion="reduced"] body[data-theme="violet"] .view.is-entering > .card,
+html[data-motion="reduced"] body[data-theme="violet"] .view.is-entering > .dash-trio > .card,
+html[data-motion="reduced"] body[data-theme="navy"] .view.is-entering .target-fill,
+html[data-motion="reduced"] body[data-theme="navy"] .view.is-entering .window-fill,
+html[data-motion="reduced"] body[data-theme="navy"] .view.is-entering .xp-fill {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE DASHBOARD — his own numbers, in the approved shape.
+   Head (ring · figure · chips) → five figures on one line → three cards → the wide
+   sales card. Support content lives on the Support tab and the floor lists on the
+   Floor tab; nothing here is about another agent.
+   ═══════════════════════════════════════════════════════════════════════════ */
+#view-dashboard .dash-head {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding: 18px 22px !important;
+  border-radius: 14px;
+}
+#view-dashboard .dash-head .dash-ring {
+  width: 62px; height: 62px; border-radius: 50%;
+  display: grid; place-items: center; position: relative;
+  background: conic-gradient(var(--accent) var(--ring-angle, 0deg), var(--track) 0deg);
+  flex: 0 0 auto;
+}
+#view-dashboard .dash-ring::after {
+  content: ''; position: absolute; inset: 7px; border-radius: 50%;
+  background: var(--bg-raise);
+}
+#view-dashboard .dash-ring span {
+  position: relative; z-index: 1; font-size: 12px; font-weight: 600;
+  color: var(--text); letter-spacing: .01em; line-height: 1.4}
+#view-dashboard .dash-ring.reached { background: conic-gradient(var(--ok) 360deg, var(--track) 0deg); }
+#view-dashboard .dash-head-main { min-width: 0; }
+#view-dashboard .dash-who {
+  margin: 0 0 2px; font-size: 11px; letter-spacing: .10em; text-transform: uppercase;
+  color: var(--text-2); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; line-height: 1.35}
+#view-dashboard .dash-who .agent-name { color: var(--text); font-weight: 600; letter-spacing: .08em; }
+#view-dashboard .dash-who .agent-meta { color: var(--text-3); text-transform: none; letter-spacing: 0; font-size: 11px; line-height: 1.35}
+#view-dashboard .dash-head-main h1 {
+  margin: 0; font-size: 15px; font-weight: 600; color: var(--text-2); letter-spacing: .01em; line-height: 1.35}
+#view-dashboard .dash-figure {
+  margin: 2px 0 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-2); line-height: 1.4}
+#view-dashboard .dash-figure .gap-figure {
+  font-size: 34px; line-height: 1.05; font-weight: 600; color: var(--text);
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+#view-dashboard .dash-figure .gap-label { font-size: 12px; color: var(--text-2); line-height: 1.4}
+#view-dashboard .dash-figure .hero-sub { font-size: 12px; color: var(--text-3); line-height: 1.4}
+#view-dashboard .dash-earned { margin: 2px 0 0; font-size: 12px; color: var(--text-2); line-height: 1.4}
+#view-dashboard .dash-earned b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+#view-dashboard .dash-head-main .hero-line { margin: 2px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.4}
+#view-dashboard .dash-head-main .own-month { margin: 4px 0 0; font-size: 12px; color: var(--text-2); line-height: 1.4}
+#view-dashboard .dash-head-side {
+  display: grid; gap: 8px; justify-items: end; min-width: 260px;
+}
+#view-dashboard .dash-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#view-dashboard .dash-actions { display: flex; gap: 8px; align-items: center; }
+#view-dashboard .dash-head-side .number-row { margin: 0; justify-content: flex-end; }
+#view-dashboard .dash-head-side .shape-bar { margin: 0; }
+/* five figures, one line */
+#view-dashboard .dash-stats {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px; margin: 0; padding: 0; background: var(--line-soft);
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+}
+#view-dashboard .dash-stats .dash-stat {
+  display: grid; gap: 2px; padding: 9px 14px; background: var(--bg-raise);
+}
+#view-dashboard .dash-stat-label {
+  font-size: 11px; letter-spacing: .10em; text-transform: uppercase; color: var(--text-3); line-height: 1.35}
+#view-dashboard .dash-stat-value {
+  font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.45}
+/* three cards */
+#view-dashboard .dash-trio {
+  display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 12px; align-items: stretch;
+}
+#view-dashboard .dash-trio > .card { margin: 0; padding: 14px 16px; min-height: 0; }
+#view-dashboard .dash-card .card-head { margin-bottom: 10px; }
+#view-dashboard .dash-card .card-head h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); line-height: 1.4}
+#view-dashboard .dash-targets .target-block { display: grid; gap: 5px; margin-bottom: 14px; }
+#view-dashboard .dash-targets .target-block:last-child { margin-bottom: 0; }
+#view-dashboard .dash-targets .target-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+}
+#view-dashboard .dash-targets .target-row .label {
+  font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); line-height: 1.35}
+#view-dashboard .dash-targets .target-row b {
+  font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.45}
+#view-dashboard .dash-targets .target-bar { height: 6px; border-radius: 4px; background: var(--track); overflow: hidden; }
+#view-dashboard .dash-targets .target-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+#view-dashboard .dash-targets .target-caption {
+  display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--text-2); line-height: 1.35}
+#view-dashboard .dash-today .today-rows { display: grid; gap: 9px; }
+#view-dashboard .today-row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+#view-dashboard .today-row .label { font-size: 11px; color: var(--text-2); line-height: 1.35}
+#view-dashboard .today-row b { font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.45}
+#view-dashboard .today-row b.is-word { font-weight: 600; color: var(--text-3); font-size: 12px; line-height: 1.4}
+#view-dashboard .dash-today .hint { margin: 10px 0 0; font-size: 11px; line-height: 1.45; color: var(--text-3); }
+/* the wide sales card */
+#view-dashboard .dash-sales { margin: 0; padding: 14px 16px; }
+#view-dashboard .dash-sales .card-head { margin-bottom: 10px; }
+#view-dashboard .dash-sales .card-head h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); line-height: 1.4}
+#view-dashboard .dash-sales-rows {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px;
+  background: var(--line-soft); border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden;
+}
+#view-dashboard .dash-sale {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name value' 'sales state';
+  gap: 3px 10px; padding: 9px 12px; background: var(--bg-inset);
+}
+#view-dashboard .dash-sale-name { grid-area: name; font-size: 12px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4}
+#view-dashboard .dash-sale-value { grid-area: value; font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.45}
+#view-dashboard .dash-sale-sales { grid-area: sales; font-size: 11px; color: var(--text-3); line-height: 1.35}
+#view-dashboard .dash-sale-state { grid-area: state; font-size: 11px; letter-spacing: .04em; text-align: right; line-height: 1.35}
+#view-dashboard .dash-sale-state.ok { color: var(--ok); }
+#view-dashboard .dash-sale-state.warn { color: var(--warn); }
+#view-dashboard .dash-sale-state.off { color: var(--text-3); }
+#view-dashboard .dash-sales-empty { margin: 0; padding: 12px 2px; font-size: 12px; color: var(--text-2); line-height: 1.4}
+#view-dashboard .dash-sales .hint { margin: 9px 0 0; font-size: 11px; color: var(--text-3); line-height: 1.35}
+@media (max-width: 1180px) {#view-dashboard .dash-trio { grid-template-columns: 1fr 1fr; }
+#view-dashboard .dash-sales-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+/* The three-card row is narrower than the old full-width row, so the dialer gets two
+   columns and the day's challenge steps out: Targets owns it now, and one figure
+   lives in one place. */
+#view-dashboard .dash-trio .shift-panel { grid-template-columns: 1fr 1fr !important; gap: 8px 14px !important; }
+#view-dashboard .dash-trio .shift-panel > .shift-panel-block:nth-child(3) { display: none; }
+#view-dashboard .dash-trio .shift-line-label { font-size: 11px; line-height: 1.35}
+#view-dashboard .dash-trio .shift-line-value { font-size: 12px; line-height: 1.4}
+#view-dashboard .dash-trio .shift-line.total .shift-line-value { font-size: 13px; line-height: 1.45}
+#view-dashboard .dash-trio .shift-panel-note { font-size: 11px; line-height: 1.35}
+#view-dashboard .dash-trio .shift-body { padding: 0; gap: 6px; }
+#view-dashboard .dash-trio .window-caption,
+#view-dashboard .dash-trio .next-break,
+#view-dashboard .dash-trio .session-line { font-size: 11px; line-height: 1.35}
+#view-dashboard .dash-trio .chip-row { gap: 5px; }
+#view-dashboard .dash-trio .badge-chip { font-size: 11px; padding: 2px 7px; line-height: 1.35}
+/* the greeting line and the label line both carried the name */
+#view-dashboard .dash-head-main h1 { display: none; }
+#view-dashboard .dash-head-main .own-month {
+  display: block; margin: 3px 0 0; font-size: 11px; line-height: 1.35; color: var(--text-3);
+  max-height: 2.7em; overflow: hidden;
+}
+/* Fit: the dashboard is one screen. The cards take what is left after the head and
+   the strip, so the footer never sits on the last row of the sales card. */
+#view-dashboard { gap: 9px !important; }
+#view-dashboard .dash-head { padding: 13px 20px !important; }
+#view-dashboard .dash-trio { gap: 10px; }
+#view-dashboard .dash-trio > .card { padding: 11px 14px !important; }
+#view-dashboard .dash-sales { padding: 11px 14px !important; }
+#view-dashboard .dash-sale { padding: 7px 11px; }
+#view-dashboard .dash-stats .dash-stat { padding: 7px 13px; }
+/* A label and its figure share a row without touching: the label gives way first. */
+#view-dashboard .dash-trio .shift-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline;
+}
+#view-dashboard .dash-trio .shift-line-label {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+#view-dashboard .dash-trio .shift-line-value { justify-self: end; }
+#view-dashboard .dash-trio .dash-card .card-head { margin-bottom: 7px; }
+/* One column in the dialer: the labels in this app are sentences ("pause + dispo
+   taken off"), and a sentence that ends in an ellipsis is a figure he cannot trust
+   to mean what it says. */
+#view-dashboard .dash-trio .shift-panel { grid-template-columns: minmax(0, 1fr) !important; gap: 4px !important; }
+#view-dashboard .dash-trio .shift-panel > .shift-panel-block:nth-child(2) { display: none; }
+/* The sales card's own summary rides in its header: a line of its own under the rows
+   cost the height the last row needed. */
+#view-dashboard .dash-sales .card-head { flex-wrap: wrap; align-items: baseline; }
+#view-dashboard .dash-sales .dash-sales-note { margin: 0 0 0 auto; font-size: 11px; color: var(--text-3); line-height: 1.35}
+#view-dashboard .dash-head { padding: 10px 18px !important; }
+#view-dashboard .dash-figure .gap-figure { font-size: 34px; line-height: 1.1; letter-spacing: -.015em}
+#view-dashboard .dash-head-side .number-row .number-input { height: 30px; }
+#view-dashboard .dash-head-side .number-row .copy-btn { height: 30px; }
+/* The stale-numbers strip is a warning, so it wears the warning colour in every
+   theme. It used to be a fixed maroon that belonged to the old brand and read as a
+   different app's banner on all three grounds. */
+body[data-theme] #stale-banner,
+body[data-theme] .stale-banner {
+  background: color-mix(in srgb, var(--warn) 16%, var(--bg-page)) !important;
+  border: 1px solid color-mix(in srgb, var(--warn) 46%, var(--bg-page)) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+body[data-theme] #stale-banner strong,
+body[data-theme] #stale-banner .stale-title { color: var(--text) !important; }
+body[data-theme] #stale-banner span,
+body[data-theme] #stale-banner #stale-detail { color: var(--text-2) !important; }
+body[data-theme] #stale-banner .stale-age,
+body[data-theme] #stale-banner #stale-age {
+  background: var(--warn) !important; color: var(--bg-page) !important;
+  border-color: var(--warn) !important; font-weight: 600;
+}
+/* Every figure in the dialer is the theme's own text colour. One of them was left a
+   fixed gold that belonged to none of the three themes. */
+#view-dashboard .dash-trio .shift-line .shift-line-value { color: var(--text) !important; }
+#view-dashboard .dash-trio .shift-line.subtract .shift-line-value { color: var(--bad) !important; }
+#view-dashboard .dash-trio .shift-line.total .shift-line-value { color: var(--text) !important; }
+#view-dashboard .dash-trio .shift-line-label { color: var(--text-2) !important; }
+/* Every progress bar is one flat colour from the theme's own family. The window bar
+   was a two-stop gradient that ran into a fixed gold, so its right end was the same
+   colour in all three themes: a leftover from the old brand, not a theme colour. */
+body[data-theme] .window-fill,
+body[data-theme] .target-fill,
+body[data-theme] .xp-fill,
+body[data-theme] .break-bar-fill,
+body[data-theme] .shift-strip-elapsed,
+body[data-theme] .radar-track i {
+  background: var(--accent) !important;
+  background-image: none !important;
+}
+body[data-theme] .window-fill.reached,
+body[data-theme] .target-fill.reached,
+body[data-theme] .xp-fill.reached { background: var(--ok) !important; background-image: none !important; }
+body[data-theme] .window-fill.over { background: var(--bad) !important; background-image: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE TYPE SYSTEM — one family, one scale, three weights.
+
+   Noto Sans Arabic carries Arabic and Latin in the same voice, so a screen that
+   mixes the two does not change accent halfway through a line. Inter sits behind it
+   for anything Noto does not draw. The scale is 11 · 12 · 13 · 15 · 20 · 34 · 48 and
+   nothing else; every size in the app snaps to it, and each size carries its own
+   line height rather than one ratio stretched over all of them. Weights are 400,
+   500 and 600: a fourth weight is the same job done louder.
+   ═══════════════════════════════════════════════════════════════════════════ */
+body,
+button,
+input,
+select,
+textarea {
+  font-family: 'Noto Sans Arabic', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+}
+body { font-weight: 400; line-height: 1.45; }
+
+/* A figure that changes must not move the things beside it: every number in the app
+   is tabular, and the columns of the dashboard strip line up by themselves. */
+#view-dashboard .dash-stat-value,
+#view-dashboard .dash-figure .gap-figure,
+#view-dashboard .dash-earned b,
+#view-dashboard .today-row b,
+#view-dashboard .dash-sale-value,
+.shift-line-value,
+.ln-money,
+.target-big,
+.gap-figure,
+.rank-list .value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The browser's own bold is 700, which is a weight this system does not have: every
+   bold in the app is the 600 it was designed with. */
+b, strong, th, h1, h2, h3, h4, h5, h6, legend { font-weight: 600; }
+
+/* The biggest credited offer is one line in a small card; its full name is on the
+   row itself, in the sales card below, and in this cell's tooltip. */
+#view-dashboard #dash-biggest {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; text-align: right;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SETTINGS — a rail of categories, one category open.
+   The rail names every category at once, so nothing is hidden behind a scroll; the
+   panel beside it is the only one open, and it opens whole.
+   ═══════════════════════════════════════════════════════════════════════════ */
+#view-settings .set-shell {
+  display: grid !important;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+#view-settings .set-rail {
+  display: flex !important; flex-direction: column; gap: 3px;
+  position: sticky; top: 0; padding: 8px;
+  background: var(--bg-raise); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow-2);
+}
+#view-settings .set-rail-item {
+  display: block !important; width: 100%; text-align: left;
+  padding: 9px 12px; border-radius: 9px; border: 1px solid transparent;
+  background: transparent; color: var(--text-2);
+  font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1.45;
+  cursor: pointer;
+}
+#view-settings .set-rail-item:hover { background: var(--bg-inset); color: var(--text); }
+#view-settings .set-rail-item.on {
+  background: var(--pill) !important; border-color: var(--line-strong) !important;
+  color: var(--text) !important; font-weight: 500;
+}
+#view-settings .set-rail-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+#view-settings .set-panels {
+  min-height: 0 !important; display: grid !important; gap: 12px; align-content: start;
+}
+#set-panels [data-cat] { display: none; }
+#set-panels [data-cat].on { display: block; }
+#view-settings .set-section { margin: 0 !important; }
+
+/* The rail is grouped: three questions ("what is this machine", "how does it look",
+   "what does it hold") rather than one list of eight words. */
+#view-settings .set-rail-group {
+  margin: 10px 0 3px; padding: 0 12px;
+  font-size: 11px; letter-spacing: .10em; text-transform: uppercase;
+  color: var(--text-3); font-weight: 500;
+}
+#view-settings .set-rail-group:first-child { margin-top: 2px; }
+
+/* A category fills the column it is given. */
+#view-settings .set-panels {
+  height: calc(100vh - 196px) !important;
+  display: flex !important; flex-direction: column; gap: 12px;
+}
+#set-panels > [data-cat]:not(.on) { display: none !important; }
+#view-settings #set-panels > .set-stretch.on {
+  flex: 1 1 0% !important;
+  align-self: stretch !important;
+  max-height: none !important;
+  display: flex !important; flex-direction: column;
+}
+#view-settings #set-panels > .set-stretch.on.card { height: auto !important; }
+
+
+/* The volume slider's track is the theme's neutral, not the browser's blue-violet:
+   the only colour on it is the accent, on the handle. */
+body[data-theme] input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  height: 4px; border-radius: 999px; background: var(--track) !important;
+  border: 0; padding: 0; cursor: pointer;
+}
+body[data-theme] input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--bg-raise);
+  box-shadow: var(--shadow-1);
+}
+body[data-theme] input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* The More button says one word and keeps its caret on the same line. */
+#nav-more { white-space: nowrap; }
+#nav-more #nav-more-label, #nav-more .nav-more-caret { display: inline; vertical-align: baseline; }
+
+/* Settings is a page, not a box on a page: the category's content sits on the
+   ground, its column is 720px wide and starts at the rail's edge, and the only lines
+   are thin separators between the groups inside it. A drawn box around content that
+   stops halfway up asked to be filled; a page simply ends. */
+#view-settings .set-section {
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  max-width: 720px;
+  margin: 0 !important;
+}
+#view-settings .set-section .card-head {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 9px; margin: 0 0 4px;
+}
+#view-settings .set-section > *:not(.card-head) {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 12px 0;
+}
+#view-settings .set-section > *:last-child { border-bottom: 0; padding-bottom: 0; }
+#view-settings .set-section .settings-grid { gap: 14px 18px; }
+/* nothing to fill, so the category keeps its own height */
+#view-settings #set-panels > .set-stretch.on { flex: 0 0 auto !important; }
+#view-settings .set-panels { height: auto !important; min-height: 0 !important; }
+/* the state line at the top of the connection category is a line, not a panel */
+#view-settings .set-hero { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 0 14px !important; max-width: 720px; }
+
+/* A row that starts a new group inside a category is marked by one thin line above
+   it, not by a box around it. */
+#view-settings .set-section .field-wide,
+#view-settings .set-section .sound-test,
+#view-settings .set-section .setting-line,
+#view-settings .set-section > .settings-grid > .field:nth-child(3) {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+}
+#view-settings .set-section .settings-grid > .field:nth-child(3) { grid-column: 1 / -1; }
+#view-settings .set-section .settings-grid > .field:nth-child(3) { margin-top: 4px; }

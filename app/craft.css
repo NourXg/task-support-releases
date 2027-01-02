@@ -1,0 +1,511 @@
+/* ============================================================================
+   Craft layer: type, the Tanis palette, elevation and motion.
+
+   Loaded last, so it is the final word on what it names. The direction is given
+   as values, not as adjectives: three tinted background layers per theme, an
+   accent with its own tint, a two-step shadow scale instead of a border around
+   every box, one type scale, and motion with fixed durations and one easing.
+
+   Tanis is the theme under judgement: warm sand and orange, a light room, not a
+   dark red one.
+   ========================================================================== */
+@font-face {font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('assets/fonts/noto-sans-arabic.woff2') format('woff2-variations');
+}
+:root {
+  --font-ui: 'Noto Sans Arabic', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* one 4px grid, one radius scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* one type scale: no ad-hoc sizes above the body */
+  --t-label: 11px;
+  --t-small: 12px;
+  --t-body: 13px;
+  --t-lead: 15px;
+  --t-title: 17px;
+  --t-figure: 26px;
+  --t-hero: 34px;
+
+  /* one easing, four durations */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-micro: 110ms;
+  --t-press: 70ms;
+  --t-panel: 180ms;
+  --t-page: 240ms;
+  --t-count: 580ms;
+  --t-bar: 680ms;
+}
+body {
+  font-family: 'Noto Sans Arabic', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* ============================================================================
+   Tanis: the company's own brand. Deep maroon surfaces in three steps, amber
+   and gold as the accent, warm light text. Dark, rich, and quiet - the accent is
+   spent on the target and on selection, nowhere else.
+   ========================================================================== */
+/* atmosphere: one warm wash behind the header, nothing that touches a word */
+@keyframes tanis-breathe {from { opacity: 0.6; }
+to { opacity: 1; }}
+/* surfaces lift, they are not outlined */
+/* ============================================================================
+   Type: three weights, one scale, figures that do not jitter
+   ========================================================================== */
+h1, h2, h3, .greet h1, .ln-title, .card-head h2 { letter-spacing: -0.018em; font-weight: 600; }
+body, p, td, th, label, .hint { letter-spacing: 0; }
+.num,
+.money,
+td.num,
+.rank-cell b,
+#hero-position-value,
+#target-big,
+.xp-value,
+.amount,
+.leader-amount,
+.ledger-amount,
+.rank-list .value,
+.rank-list .amount,
+td,
+.break-clock {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+/* ============================================================================
+   Motion
+   ========================================================================== */
+/* the nav indicator: one pill that travels between tabs */
+.nav { position: relative; }
+.nav-indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 30px;
+  width: 0;
+  transform: translate(0, -50%);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform var(--t-page) var(--ease), width var(--t-page) var(--ease), opacity var(--t-micro) linear;
+  will-change: transform, width;
+}
+.nav-indicator.on { opacity: 1; }
+/* a panel fades in and rises 8px when a tab opens; the cards follow it in 40ms steps */
+@keyframes craft-view-in {from { opacity: 0; transform: translateY(8px); }
+to { opacity: 1; transform: none; }}
+.view:not(.hidden) { animation: craft-view-in var(--t-panel) var(--ease) both; }
+@keyframes craft-card-in {from { opacity: 0; transform: translateY(8px); }
+to { opacity: 1; transform: none; }}
+.view.is-entering > .card,
+.view.is-entering > .dash-row > .card,
+.view.is-entering > .dash-lists > .card,
+.view.is-entering > .dash-grid > .card {
+  animation: craft-card-in var(--t-panel) var(--ease) both;
+}
+.view.is-entering > *:nth-child(1) { animation-delay: 0ms; }
+.view.is-entering > *:nth-child(2) { animation-delay: 45ms; }
+.view.is-entering > *:nth-child(3) { animation-delay: 90ms; }
+.view.is-entering > *:nth-child(4) { animation-delay: 135ms; }
+.view.is-entering > *:nth-child(n+5) { animation-delay: 180ms; }
+/* The rows of a list arrive on the same beat as the cards, one after another, and
+   the beat stops after the eighth row: a long log does not keep him waiting. */
+.view.is-entering tbody tr,
+.view.is-entering .rank-list li,
+.view.is-entering .ln-row,
+.view.is-entering .reb-item,
+.view.is-entering .log-row,
+.view.is-entering .ledger-row {
+  animation: craft-card-in var(--t-panel) var(--ease) both;
+}
+.view.is-entering tbody tr:nth-child(1), .view.is-entering .rank-list li:nth-child(1), .view.is-entering .reb-item:nth-child(1), .view.is-entering .log-row:nth-child(1), .view.is-entering .ledger-row:nth-child(1) { animation-delay: 45ms; }
+.view.is-entering tbody tr:nth-child(2), .view.is-entering .rank-list li:nth-child(2), .view.is-entering .reb-item:nth-child(2), .view.is-entering .log-row:nth-child(2), .view.is-entering .ledger-row:nth-child(2) { animation-delay: 90ms; }
+.view.is-entering tbody tr:nth-child(3), .view.is-entering .rank-list li:nth-child(3), .view.is-entering .reb-item:nth-child(3), .view.is-entering .log-row:nth-child(3), .view.is-entering .ledger-row:nth-child(3) { animation-delay: 135ms; }
+.view.is-entering tbody tr:nth-child(4), .view.is-entering .rank-list li:nth-child(4), .view.is-entering .reb-item:nth-child(4), .view.is-entering .log-row:nth-child(4), .view.is-entering .ledger-row:nth-child(4) { animation-delay: 180ms; }
+.view.is-entering tbody tr:nth-child(5), .view.is-entering .rank-list li:nth-child(5), .view.is-entering .reb-item:nth-child(5), .view.is-entering .log-row:nth-child(5), .view.is-entering .ledger-row:nth-child(5) { animation-delay: 225ms; }
+.view.is-entering tbody tr:nth-child(6), .view.is-entering .rank-list li:nth-child(6), .view.is-entering .reb-item:nth-child(6), .view.is-entering .log-row:nth-child(6), .view.is-entering .ledger-row:nth-child(6) { animation-delay: 270ms; }
+.view.is-entering tbody tr:nth-child(7), .view.is-entering .rank-list li:nth-child(7), .view.is-entering .reb-item:nth-child(7), .view.is-entering .log-row:nth-child(7), .view.is-entering .ledger-row:nth-child(7) { animation-delay: 315ms; }
+.view.is-entering tbody tr:nth-child(n+8), .view.is-entering .rank-list li:nth-child(n+8), .view.is-entering .reb-item:nth-child(n+8), .view.is-entering .log-row:nth-child(n+8), .view.is-entering .ledger-row:nth-child(n+8) { animation-delay: 360ms; }
+/* The challenge ring's draw is driven from renderer.js (drawChallengeRing), because
+   the arc's own length lives in the markup: a keyframe cannot read it. */
+/* hover and press: different states, not one opacity */
+.btn,
+.nav-item,
+.chip,
+.reb-item,
+.rank-list li,
+tbody tr,
+.offer-box,
+.break-row {
+  transition: background-color var(--t-micro) var(--ease),
+    border-color var(--t-micro) var(--ease),
+    color var(--t-micro) var(--ease),
+    transform var(--t-micro) var(--ease),
+    box-shadow var(--t-micro) var(--ease);
+}
+.btn:hover { background: var(--hover); border-color: var(--line-strong); }
+.btn:active { transform: translateY(1px) scale(0.99); transition-duration: var(--t-press); }
+.nav-item:hover { background: var(--hover); }
+.nav-item:active { transform: scale(0.98); transition-duration: var(--t-press); }
+.rank-list li:hover { background: var(--hover); }
+tbody tr:hover td { background: var(--hover); }
+.reb-item:hover { background: var(--hover); }
+/* a new row arrives instead of snapping in */
+@keyframes craft-row-in {from { opacity: 0; transform: translateY(-6px); background-color: var(--accent-soft); }
+to { opacity: 1; transform: none; }}
+tr.row-enter td { animation: craft-row-in var(--t-panel) var(--ease) both; }
+/* bars and rings grow from zero */
+.bar-anim { transition: width var(--t-bar) var(--ease) !important; }
+@media (prefers-reduced-motion: reduce) {.view:not(.hidden), .view.is-entering > .card, .view.is-entering > .dash-row > .card, .view.is-entering > .dash-lists > .card, .nav-indicator, tr.row-enter td { animation: none !important; transition: none !important; }
+.btn:active, .nav-item:active { transform: none; }
+.bar-anim { transition: none !important; }}
+html[data-motion="reduced"] .view:not(.hidden), html[data-motion="reduced"] .view.is-entering > .card, html[data-motion="reduced"] .view.is-entering > .dash-row > .card, html[data-motion="reduced"] .view.is-entering > .dash-lists > .card, html[data-motion="reduced"] .nav-indicator, html[data-motion="reduced"] tr.row-enter td { animation: none !important; transition: none !important; }
+html[data-motion="reduced"] .btn:active,
+html[data-motion="reduced"] .nav-item:active { transform: none; }
+html[data-motion="reduced"] .bar-anim { transition: none !important; }
+/* ============================================================================
+   The dashboard was clipping its own lists.
+   `.dash-lists .rank-list` capped itself at three rows with an inner scrollbar,
+   so the panel opened on rows 3, 4 and 5 and the two leaders sat above the fold
+   inside a scroll box. Measured at 1366x768: 144px of a 5-row list hidden in a
+   92px window, on both panels, on every launch.
+   ========================================================================== */
+.dash-lists .rank-list {
+  max-height: none;
+  height: auto;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.dash-lists .card { overflow: visible; }
+#view-dashboard { gap: 10px; }
+#view-dashboard .greet { padding: 12px 16px; }
+#view-dashboard .greet h1 { font-size: var(--t-title); }
+#view-dashboard .card-head { padding: 9px 14px; }
+#view-dashboard .rank-list { padding: 2px 0 6px; }
+#view-dashboard .rank-list li { padding: 5px 14px; }
+#view-dashboard .shift-body { padding: 10px 14px 12px; gap: 7px; }
+#view-dashboard .dash-lists { gap: 10px; }
+#view-dashboard .target-big { font-size: 34px; line-height: 1.1; letter-spacing: -.015em}
+body[data-theme] .page { padding-bottom: 0; }
+/* the mark carries the brand hue, not the money tone */
+/* the travelling pill sits behind the tab labels, never over them */
+.nav-indicator { z-index: 0; }
+.nav-item { position: relative; z-index: 1; }
+/* the client line on Offers now carries what the Log form used to: a phone, a
+   custom amount and a note, on one row under the name */
+.client-extra { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.client-extra .client-input-small { flex: 1 1 0; min-width: 0; font-size: 12px; line-height: 1.4}
+/* ============================================================================
+   The defects the design pass named, fixed on the dashboard
+   ========================================================================== */
+/* 1. the Supporter card was 45% dead space beside two full cards: cards now size
+      to their content instead of stretching to the tallest neighbour */
+#view-dashboard .dash-row { align-items: start; }
+#view-dashboard .dash-row > .card { height: auto; }
+/* 2. the agent number is a value he reads, not a form he fills: it was styled as
+      a 48px input, which reads as a broken field */
+#view-dashboard .number-input {
+  font-size: 20px;
+  font-weight: 600;
+  height: 40px;
+  background: transparent;
+  border-color: transparent;
+  padding-left: 0;
+  letter-spacing: 0.01em; line-height: 1.25}
+#view-dashboard .number-input:hover { border-color: var(--line-strong); background: var(--surface-2); }
+#view-dashboard .number-input:focus { border-color: var(--accent-line); background: var(--input-bg); }
+/* 3. the agent number was printed twice in every row */
+#view-dashboard .rank-list .agent-no { display: none; }
+/* 5. one alert, one border: the strip had three nested outlines */
+#view-dashboard .priority-list { border: 0; padding: 0; }
+#view-dashboard .priority-item { border: 1px solid var(--line-soft); box-shadow: none; }
+#view-dashboard .priority-mark { border: 0; }
+/* 6. "Last updated" appeared three times on one screen: the footer keeps it */
+#view-dashboard .card-stamp { display: none; }
+/* 7. one chip, one height, one radius, everywhere */
+.chip, .badge-chip, .band-chip, .dupe-chip, .phase-pill, .log-offer {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+/* 9. the state he acts on was the smallest text on the screen */
+#view-dashboard .greet-right .chip,
+#view-dashboard .greet-right .phase-pill {
+  height: 24px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--cream);
+}
+#view-dashboard .greet h1 { font-size: var(--t-title); font-weight: 600; }
+#view-dashboard #shift-elapsed { font-size: var(--t-small); color: var(--muted); }
+/* 10. amber was carrying everything, so it carried nothing: it is money and the
+       target now, and the chips are quiet */
+#view-dashboard .greet-right .chip,
+#view-dashboard .greet-right .phase-pill,
+#view-dashboard .chip-row .badge-chip { color: var(--muted); border-color: var(--line); }
+#view-dashboard .phase-pill.normal,
+#view-dashboard .phase-pill.reached { color: var(--accent); border-color: var(--accent-line); }
+#view-dashboard .phase-pill.over-window { color: var(--bad); border-color: rgba(224, 106, 90, 0.45); }
+#view-dashboard .target-big,
+#view-dashboard #own-gap,
+#view-dashboard .rank-list .value { color: var(--gold); }
+/* 11. nothing below 11px, anywhere */
+small, .hint, .agent-meta, .card-head .hint, .meta, .rank-list .who small, .footer, .footer .hint {
+  font-size: max(11px, 0.6875rem);
+}
+/* ============================================================================
+   The maroon deltas both design passes agreed on
+   ========================================================================== */
+/* cards separate by elevation, not by glowing red edges: hairline plus a
+   tooled top highlight plus a drop shadow */
+/* exactly one elevated element on the dashboard: the agent card he reads */
+/* the KPI well: the gold numeral sits in light instead of flat maroon */
+/* gold in exactly three places: the KPI figure, the primary button, the active
+   tab ink. Everything else that was amber is text now. */
+/* chips: outlined, transparent, secondary text. A status and an action must not
+   look the same. */
+/* the high priority strip is anchored, not boxed: a danger edge and a warm sheen */
+/* danger on maroon is too close to the surface to carry the meaning alone: the
+   logout-risk state gets the edge and the word, not just the colour */
+/* ============================================================================
+   Christmas: its own room. Green and gold carry the theme; red is danger only,
+   so the two dark themes never read as the same build at a glance.
+   ========================================================================== */
+/* the cards separate the same way as Tanis: hairline, top highlight, shadow */
+/* the old red-tinted surfaces go: green carries the theme, red means danger */
+/* "My record" is a control, not a caption: it looks like something to press, and
+   it carries the press state the rest of the app has. */
+.profile-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  margin-top: 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  font-size: var(--t-small);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--t-micro) var(--ease), border-color var(--t-micro) var(--ease),
+    transform var(--t-press) var(--ease), color var(--t-micro) var(--ease);
+}
+.profile-open svg { width: 13px; height: 13px; fill: currentColor; opacity: 0.8; }
+.profile-open:hover { background: var(--hover); border-color: var(--line-strong); }
+.profile-open:active { transform: translateY(1px) scale(0.99); }
+.profile-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the campaign board marks his own row without shouting */
+#profile-board-rows tr.own td { background: var(--accent-soft); color: var(--cream); font-weight: 600; }
+#profile-board-rows td.negative { color: var(--bad); }
+/* The front door is Tanis, not a stock sign-in box: the one button on it is the
+   brand's amber, with dark ink on it, in every theme. */
+body #auth-gate .auth-button,
+body #auth-gate .btn-gold {
+  background: #f2b830 !important;
+  border: 1px solid #f2b830 !important;
+  color: #1b1207 !important;
+  font-weight: 600;
+}
+body #auth-gate .auth-button:hover,
+body #auth-gate .btn-gold:hover {
+  background: #ffd45e !important;
+  border-color: #ffd45e !important;
+  transform: none;
+}
+body #auth-gate .auth-button:disabled {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+/* When the browser does not open, the front door hands over the link rather than
+   spinning forever. */
+.auth-stalled {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.02);
+}
+.auth-stalled-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--cream); line-height: 1.45}
+.auth-link-row { display: flex; gap: 8px; }
+.auth-link-row input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px; line-height: 1.35}
+#auth-cancel { align-self: flex-start; }
+/* ============================================================================
+   1366x768: the footer is the last line of the window and it is whole.
+   styles.css cannot own this: the .page padding and the dashboard gap that
+   actually apply come from this file, which loads last. Measured before the
+   fix: the footer's last 2px sat under the window edge in Your numbers.
+   ========================================================================== */
+/* The footer owns its own line box, tight, so the page's last pixel is the
+   footer's last pixel and not its padding. */
+/* The footer sits below the scrolling page, not inside it: a page taller than the
+   window scrolls above the footer instead of pushing it off the bottom edge. It
+   carries the page's own side padding so the two columns still line up. */
+body[data-theme] .footer { padding-top: 0; padding-bottom: 0; padding-left: var(--sp-6); padding-right: var(--sp-6); line-height: 1.2; }
+@media (max-height: 820px) {body[data-theme] .page { padding-top: 8px; padding-bottom: 0; }
+body[data-theme] .footer { padding-bottom: 4px; padding-left: 16px; padding-right: 16px; line-height: 1.25; }
+/* 17px over at 1366x768 in Your numbers, measured: page scrollHeight 712
+     against a 695px client. Taken out of the air between the blocks and the
+     page's own top padding, nowhere else. */
+#view-dashboard[data-shape="numbers"] { gap: 10px; }
+#view-dashboard[data-shape="numbers"] .greet { padding-top: 2px; padding-bottom: 2px; }
+#view-dashboard[data-shape="numbers"] .dash-lists .card { padding-top: 2px; padding-bottom: 0; }
+/* The lists row is the shape's spring. Left free to grow it eats whatever the
+     blocks above give back, the page stays a few px over, and the footer ends up
+     on the window edge. Held to its own height the shape fits and the leftover
+     space becomes air above the footer. */
+#view-dashboard[data-shape="numbers"] .dash-lists { flex: 0 1 auto; min-height: 0; }}
+/* ============================================================================
+   The shell: the top bar and the banners hold still, the page is the only thing
+   that scrolls. The page keeps exactly the height it has today when nothing else
+   is showing (window minus the 46px nav), so the 1366 fit does not move; when a
+   banner is up the page gives back the banner's own height instead of pushing
+   the whole document down and carrying the nav off the screen.
+   ========================================================================== */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+body > .topnav { flex: 0 0 auto; }
+#stale-banner, #identity-warning { flex: 0 0 auto; }
+main.page { flex: 1 1 auto; min-height: 0; height: auto; overflow-y: auto; }
+/* ============================================================================
+   The two clocks (0.7.5). Cairo is where he is; US Eastern is the clock the
+   shift itself runs on, and it is the clock the sheet stamps. One 22px strip
+   under the nav, and the 22px comes out of the page's own top padding so the
+   shell keeps its height and the 1366 fit does not move.
+   ========================================================================== */
+:root { --clock-strip-h: 22px; }
+.clock-strip {
+  flex: 0 0 auto;
+  height: var(--clock-strip-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--sp-6);
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font-size: 11px;
+  color: var(--muted);
+  -webkit-user-select: none; line-height: 1.35}
+.clock-strip .clock-item { display: inline-flex; align-items: baseline; gap: 6px; }
+.clock-strip .clock-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted); opacity: .85; line-height: 1.35}
+.clock-strip .clock-time {
+  font-size: 12px; font-weight: 600; color: var(--cream);
+  font-variant-numeric: tabular-nums; line-height: 1.4}
+.clock-strip .clock-sep { color: var(--line-strong, var(--line)); }
+.clock-strip .clock-day { font-size: 11px; color: var(--muted); line-height: 1.35}
+.clock-strip .clock-popout {
+  margin-left: auto;
+  height: 16px; padding: 0 8px;
+  font: inherit; font-size: 11px; letter-spacing: .04em;
+  color: var(--muted); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px;
+  cursor: pointer; line-height: 1.35}
+.clock-strip .clock-popout:hover { color: var(--cream); border-color: var(--line-strong, var(--line)); }
+/* The page gives the strip its own height back. */
+body[data-theme] .page { padding-top: max(0px, calc(var(--sp-5) - var(--clock-strip-h))); }
+@media (max-height: 820px) {body[data-theme] .page { padding-top: 0; }}
+/* The Ledger's campaign picker: the campaigns the ledger has actually seen, plus
+   the company-wide list. Same field look as the rest of the app. */
+.ledger-pick { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.ledger-pick .hint { white-space: nowrap; }
+.ledger-select {
+  font: inherit; font-size: 12px; color: var(--cream);
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 8px; padding: 4px 8px; cursor: pointer; min-width: 150px; line-height: 1.4}
+.ledger-select:hover { border-color: var(--line-soft); }
+/* Tall windows: Your numbers carries five rows in each list and was 20px over
+   the page, which put the footer's last lines under the window edge. The same
+   lever as at 768 - the air between the blocks and the greeting card's own
+   padding - takes it back. No type, no row changes. */
+@media (min-height: 821px) {#view-dashboard[data-shape="numbers"] { gap: 10px; }
+#view-dashboard[data-shape="numbers"] .greet { padding-top: 8px; padding-bottom: 8px; }
+#view-dashboard[data-shape="numbers"] #priority-card { padding-bottom: 6px; }
+/* five rows, one 2px off each row's padding: whole rows, same type */
+#view-dashboard[data-shape="numbers"] .dash-lists .rank-list li { padding-top: 4px; padding-bottom: 4px; }}
+/* ============================================================================
+   Breaks: the shift clock. The hours this agent has put in since the first
+   minute of the shift, ticking, labelled for what it actually measures - the
+   clock, not a dialer login the app has no reading for.
+   ========================================================================== */
+.shift-clock-body { display: flex; align-items: center; gap: 18px; padding: 10px 16px; flex-wrap: wrap; }
+.shift-clock-figure {
+  display: flex; align-items: baseline; gap: 7px;
+  font-size: 34px; font-weight: 600; letter-spacing: -0.02em;
+  color: var(--cream); font-variant-numeric: tabular-nums; line-height: 1.05;
+}
+.shift-clock-sec { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; line-height: 1.45}
+.shift-clock-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shift-clock-copy strong { font-size: 12px; font-weight: 600; color: var(--cream); line-height: 1.4}
+.shift-clock-copy .hint { font-size: 11px; line-height: 1.35}
+/* Radar: who is still moving and who has stopped, inside the Floor. Stopped is a
+   guess from the sheet, so it reads as a quiet chip, never as danger. */
+.radar-body { display: flex; align-items: baseline; gap: 18px; padding: 2px 16px 12px; flex-wrap: wrap; }
+.radar-figures { display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; }
+.radar-figure { display: inline-flex; align-items: baseline; gap: 7px; }
+.radar-figure strong {
+  font-size: 20px; font-weight: 600; letter-spacing: -0.02em;
+  color: var(--cream); font-variant-numeric: tabular-nums; line-height: 1.05;
+}
+.radar-figure span { font-size: 11px; color: var(--muted); letter-spacing: 0.01em; line-height: 1.35}
+.radar-figure.stopped strong { color: var(--accent); }
+.radar-note { font-size: 11px; color: var(--muted); line-height: 1.4; flex: 1 1 420px; min-width: 0; }
+.radar-note.paused { color: var(--cream); }
+/* the mark on a stopped row in the Floor table */
+.radar-chip {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 7px;
+  margin-left: 7px; border-radius: var(--r-sm);
+  border: 1px solid var(--accent-line); background: var(--accent-soft);
+  font-size: 11px; font-weight: 500; line-height: 1; color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.radar-card .card-head { padding-bottom: 0; }
+/* A number the record already knows is not a warning. The banner keeps its place
+   and its words, and loses the alarm: one muted line, no red. */
+.identity-warning.quiet {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.identity-warning.quiet .identity-warning-title:empty { display: none; }
+.identity-warning.quiet #identity-warning-detail { color: var(--muted); font-size: 12px; line-height: 1.4}

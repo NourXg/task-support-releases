@@ -5,11 +5,13 @@ const el = (id) => document.getElementById(id);
 
 const ui = {
   brandLogo: el('brand-logo'),
+  brandLogoLight: el('brand-logo-light'),
   brandWordmark: el('brand-wordmark'),
   tabs: {
     dashboard: el('tab-dashboard'),
     offers: el('tab-offers'),
     log: el('tab-log'),
+    challenge: el('tab-challenge'),
     daily: el('tab-daily'),
     breaks: el('tab-breaks'),
     floor: el('tab-floor'),
@@ -24,6 +26,7 @@ const ui = {
     dashboard: el('view-dashboard'),
     offers: el('view-offers'),
     log: el('view-log'),
+    challenge: el('view-challenge'),
     daily: el('view-daily'),
     breaks: el('view-breaks'),
     floor: el('view-floor'),
@@ -89,17 +92,6 @@ const ui = {
   ledgerBody: el('ledger-body'),
   ledgerCycle: el('ledger-cycle'),
   ledgerSelect: el('ledger-campaign'),
-  chatCard: el('chat-card'),
-  chatLog: el('chat-log'),
-  chatEmpty: el('chat-empty'),
-  chatText: el('chat-text'),
-  chatSend: el('chat-send'),
-  chatClear: el('chat-clear'),
-  chatMeta: el('chat-meta'),
-  chatUnread: el('chat-unread'),
-  chatNote: el('chat-note'),
-  chatDiag: el('chat-diag'),
-  chatDot: el('chat-dot'),
   floorSortRank: el('floor-sort-rank'),
   floorSortSheet: el('floor-sort-sheet'),
   dailyDay: el('daily-day'),
@@ -221,6 +213,10 @@ const ui = {
   closest: el('closest-list'),
   rows: el('agent-rows'),
   tableMeta: el('table-meta'),
+  floorLegend: el('floor-legend'),
+  podiumCard: el('podium-card'),
+  podiumCards: el('podium-cards'),
+  trialStrip: el('trial-strip'),
   radarMeta: el('radar-meta'),
   radarFigures: el('radar-figures'),
   radarNote: el('radar-note'),
@@ -232,6 +228,10 @@ const ui = {
 
 let state = null;
 let renderedOnce = false;
+// The update label of the last paint: a change is a new update, and it rings once.
+let lastUpdateLabel = '';
+// The podium animation runs once per opening of the Floor tab, not once per refresh.
+let podiumSpoke = false;
 let currentView = 'dashboard';
 
 /* offers session: one client at a time, ticks kept until cleared */
@@ -390,6 +390,9 @@ function playSound(name) {
 
 const sounds = {
   tap: () => playSound('unlock'),
+  // The sheet published again. It is the one event on this screen that changes
+  // numbers under him while he is reading them, so it is the one that rings.
+  bell: () => playSound('bell'),
   done: () => playSound('target'),
   target: () => playSound('target'),
   unlock: () => playSound('unlock'),
@@ -399,6 +402,10 @@ const sounds = {
   error: () => playSound('error')
 };
 
+/* The themes this build carries, in the order the picker shows them. One list: the
+   app, the settings screen and the check that reads it back all use this. */
+const THEMES = ['sage', 'violet', 'navy'];
+
 /* ---------------------------------------------------------------- updates */
 
 /*
@@ -407,17 +414,15 @@ const sounds = {
  * restart, and even then it waits for the user's click.
  */
 function applyTheme(theme) {
-  /* White is not in this build: its inputs and its pale figures were still
-     unreadable on a white page when it went to press, so the picker does not
-     offer it and a profile that had it stored falls back to Tanis rather than
-     opening on a skin with no rules behind it. */
-  const next = !theme || theme === 'white' ? 'tanis' : theme;
+  /* Three themes, one grammar: sage (the default), violet and navy. A profile that
+     stored a theme this build no longer carries opens on sage rather than on a skin
+     with no rules behind it. */
+  const next = THEMES.includes(theme) ? theme : THEMES[0];
   document.body.dataset.theme = next;
-  // The logo has a light and a dark variant; use the right one instead of recolouring.
-  if (ui.brandLogo) {
-    const file = next === 'white' ? 'assets/logo-report.png' : 'assets/logo.png';
-    if (!ui.brandLogo.src.endsWith(file)) ui.brandLogo.src = file;
-  }
+  // The logo has a light and a dark variant, and each theme takes the one that shows
+  // on it: the full-colour mark on a light page, the knockout on a dark one. One
+  // function owns that choice, so a theme change cannot leave the wrong file up.
+  applyBrandLogo();
 }
 
 /*
@@ -581,7 +586,7 @@ function renderSettings() {
     const node = document.getElementById(id);
     if (node && value !== undefined && value !== null) node.value = value;
   };
-  set('set-theme', s.theme || 'tanis');
+  set('set-theme', THEMES.includes(s.theme) ? s.theme : THEMES[0]);
   set('set-sound', s.soundEnabled === false ? 'off' : 'on');
   set('set-volume', Math.round((typeof s.soundVolume === 'number' ? s.soundVolume : 0.5) * 100));
   set('set-notifications', s.notificationsEnabled === false ? 'off' : 'on');
@@ -593,6 +598,7 @@ function renderSettings() {
     el('set-agent-fig').textContent = own || 'not set';
     el('set-agent-fig').classList.toggle('is-word', !own);
   }
+  renderSetHero();
   set('set-supporter', s.supportedAgentId || '');
   if (ui.setRebLink) set('set-reb-link', s.rebuttalsSheetUrl || '');
   set('set-shift', s.shiftStart || '16:00');
@@ -609,8 +615,46 @@ function renderSettings() {
   }
 }
 
-function wireSettings() {
-  const trialBox = el('set-trial');
+/* The one thing this page is about: can this machine read anything right now.
+   The rest of the page is how to fix it, so the state leads and the detail follows. */
+function renderSetHero() {
+  const stateNode = el('set-hero-state');
+  const noteNode = el('set-hero-note');
+  if (!stateNode || !noteNode) return;
+  const session = (state && state.session) || {};
+  const files = ((state && state.drive) || {}).files || {};
+  const total = DRIVE_ROLES.length;
+  const chosen = DRIVE_ROLES.filter((role) => files[role] && files[role].id).length;
+  const web = Boolean(window.__TS_WEB);
+  const signedIn = web || Boolean(session.signedIn);
+  const liveName = (files.live && files.live.name) || 'the live sheet';
+  const email = String(session.email || '').trim();
+
+  const missing = [];
+  if (!signedIn) missing.push('no Google account signed in');
+  if (chosen < total) {
+    missing.push(chosen === 0
+      ? `no sheets chosen`
+      : `${total - chosen} of ${total} sheets not chosen`);
+  }
+  const connected = missing.length === 0;
+
+  stateNode.textContent = connected ? 'Connected' : 'Not connected';
+  stateNode.classList.toggle('is-word', !connected);
+
+  if (connected) {
+    noteNode.textContent = web
+      ? `Reading ${liveName} from its public address.`
+      : `Reading ${liveName}${email ? ` as ${email}` : ''}.`;
+  } else {
+    noteNode.textContent = `Nothing is being read: ${missing.join(', ')}.`;
+  }
+
+  const signOut = el('session-signout');
+  if (signOut) signOut.classList.toggle('hidden', !(session.signedIn && !web));
+}
+
+function wireSettings() {  const trialBox = el('set-trial');
   if (trialBox) {
     trialBox.addEventListener('change', async () => {
       const on = Boolean(trialBox.checked);
@@ -1308,11 +1352,33 @@ if (typeof window !== 'undefined') {
 function showView(which, { remember = true } = {}) {
   const previousKey = currentView;
   currentView = which;
+  // The podium speaks once each time the tab opens, never on a refresh.
+  if (which === 'floor' && previousKey !== 'floor') podiumSpoke = false;
   if (remember && api && api.saveSettings) api.saveSettings({ lastView: which }).catch(() => {});
   const nav = ui.tabs.dashboard ? ui.tabs.dashboard.parentElement : null;
   const moveActive = () => {
     Object.keys(ui.tabs).forEach((key) => ui.tabs[key].classList.toggle('active', key === which));
+    // A tab that lives in the More panel keeps its own highlight inside the panel, but the
+    // bar has to say where he is: the More button lights up and carries the tab's name.
+    // Ali, Jan 2: standing on Offers while Dashboard stayed the orange pill read as a
+    // broken bar.
+    const panel = document.getElementById('nav-more-panel');
+    const moreBtn = document.getElementById('nav-more');
+    const label = document.getElementById('nav-more-label');
+    const activeBtn = ui.tabs[which];
+    const inPanel = Boolean(panel && activeBtn && panel.contains(activeBtn));
+    if (moreBtn) moreBtn.classList.toggle('active', inPanel);
+    if (label) {
+      const name = activeBtn ? String(activeBtn.textContent || '').trim().split('\n')[0] : '';
+      // One word on the button. Which tab is open is said by the panel's own
+      // highlight; gluing two names together made the button read as a sentence.
+      label.textContent = 'More';
+    }
   };
+  if (which === 'settings') {
+    const open = document.querySelector('#set-rail .set-rail-item.on');
+    applySettingsCat(open ? open.dataset.cat : 'connection');
+  }
   // The active pill slides to its new place rather than blinking off and on.
   if (nav && window.motion) window.motion.flip(nav, moveActive);
   else moveActive();
@@ -1327,6 +1393,7 @@ function showView(which, { remember = true } = {}) {
         view.classList.add('view-in');
         // The card entrance runs once per view per session; re-entry is a fade.
         if (window.motion) window.motion.enterOnce(view, key);
+        if (key === 'challenge') setTimeout(drawChallengeRing, 0);
       }
     });
   };
@@ -1484,7 +1551,7 @@ function renderProfile() {
 }
 
 /**
- * The month leaderboard, 26th to the 25th, for the campaign he is on: every agent in
+ * The month leaderboard, day 1 to the last day, for the campaign he is on: every agent in
  * it, ranked by net profit in the cycle, with his own row marked. The same figures
  * the Ledger board uses, shown in full instead of as a top three.
  */
@@ -1512,7 +1579,7 @@ function renderProfileBoard() {
     if (own && own.members) bits.push(`${own.members} agent${own.members === 1 ? '' : 's'}`);
     if (wholeFloor) bits.push('no campaign on the sheet yet, so this is the whole floor');
     if (cycle.partial) bits.push('in progress since the first day the app saw');
-    ui.profileBoardCycle.textContent = bits.join(' · ') || '26th to the 25th';
+    ui.profileBoardCycle.textContent = bits.join(' · ') || 'day 1 to the last day';
   }
   const rows = (own && own.all) || [];
   ui.profileBoardRows.textContent = '';
@@ -1658,6 +1725,69 @@ function renderShape() {
   const hoursNote = el('strip-hours-note');
   if (hoursNote) hoursNote.textContent = 'dialer login this shift';
 
+  // One quiet line under the hero: what the hero does not already say. The four
+  // cards this replaced put four figures at the same weight and the eye had no
+  // place to start; the hero owns the size, this line carries the rest.
+  const ownLine = el('own-line');
+  if (ownLine) {
+    const bits = [];
+    if (rank.position) bits.push(`Rank ${rank.position}${rank.of ? ` of ${rank.of}` : ''}`);
+    if (loginHours != null) bits.push(`${loginHours.toFixed(2)} hrs`);
+    if (own && own.revenue != null) bits.push(`${money(own.revenue)} revenue`);
+    // No second target on this screen: the revenue target belongs to the challenge's
+    // ladder, and the hero above carries today's profit target. Two targets on one
+    // tab is how the same word ends up meaning two different things.
+    // Five figures, five cells: a line of text with middots in it cannot line up
+    // with the card edges, and the eye cannot compare what it cannot line up.
+    ownLine.textContent = '';
+    const cells = [];
+    if (rank.position) cells.push(['Rank', `${rank.position}${rank.of ? ` of ${rank.of}` : ''}`]);
+    if (loginHours != null) cells.push(['Login', `${loginHours.toFixed(2)}h`]);
+    if (own && own.revenue != null) cells.push(['Revenue', money(own.revenue)]);
+    if (own && own.cost != null) cells.push(['Cost', money(own.cost)]);
+    if (own && own.profit != null) cells.push(['Profit', money(own.profit)]);
+    const shift = (state && state.shift) || null;
+    if (shift && shift.start && shift.end) {
+      cells.push(['Shift', `${clockTime(new Date(shift.start).getTime())} \u2192 ${clockTime(new Date(shift.end).getTime())}`]);
+    }
+    cells.forEach(([name, value]) => {
+      const cell = document.createElement('span');
+      cell.className = 'dash-stat';
+      const label = document.createElement('span');
+      label.className = 'dash-stat-label';
+      label.textContent = name;
+      const figure = document.createElement('b');
+      figure.className = 'dash-stat-value';
+      figure.textContent = value;
+      cell.append(label, figure);
+      ownLine.append(cell);
+    });
+    if (!cells.length) ownLine.textContent = 'No figures read yet.';
+    const agentId = String((state.settings && state.settings.ownAgentId) || '');
+    if (agentId && document.getElementById('own-line-id-slot')) {
+      // The number he has to read out to a team leader belongs on the line he already
+      // reads, with a copy beside it - not in a box the width of the card.
+      const idBit = document.createElement('span');
+      idBit.className = 'own-line-id';
+      idBit.textContent = `${bits.length ? ' \u00b7 ' : ''}Agent ${agentId}`;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'own-line-copy';
+      copy.textContent = 'Copy';
+      copy.title = `Copy ${agentId}`;
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(agentId);
+          copy.textContent = 'Copied';
+          setTimeout(() => { copy.textContent = 'Copy'; }, 1400);
+        } catch {
+          copy.textContent = 'Select it';
+        }
+      });
+      ownLine.append(idBit, copy);
+    }
+  }
+
   // The alert strip answers one question: who needs me now.
   const help = state.highPriority || [];
   const agents = state.agents || [];
@@ -1755,22 +1885,19 @@ function renderPriority() {
   ui.priorityList.textContent = '';
   list.forEach((agent, index) => {
     const li = document.createElement('li');
-    // The two most urgent carry the red mark. Red means one thing in this app:
-    // this person needs attention now.
-    const urgent = index < 2;
-    li.className = `priority-item${urgent ? ' urgent' : ''}`;
-    if (urgent) {
-      const mark = document.createElement('span');
-      mark.className = 'priority-mark';
-      mark.textContent = 'Needs help now';
-      li.append(mark);
-    }
+    // Everyone in this list is at $0 with between one and three hours left, so every
+    // row carries the same mark. Ali, Jan 2: one card with the red label and the one
+    // under it without it read as two different states, and the difference was the
+    // order of an array. The label belongs to the list, not to the first two rows.
+    li.className = 'priority-item urgent';
+    const mark = document.createElement('span');
+    mark.className = 'priority-mark';
+    mark.textContent = 'Needs help now';
 
-    const left = document.createElement('span');
-    left.className = 'left';
-    left.textContent = `${agent.remainingHours}h left`;
+    const main = document.createElement('div');
+    main.className = 'p-main';
+    main.append(mark);
 
-    const who = document.createElement('span');
     const name = document.createElement('b');
     name.textContent = agent.name;
     // Off shift is a fact about him, not a reason to hide him: the row stays and
@@ -1782,16 +1909,23 @@ function renderPriority() {
       name.append(chip);
     }
     const small = document.createElement('small');
-    small.textContent = `${agent.id} · $0 · login ${agent.loginHrs}h`;
-    who.append(name, small);
+    small.textContent = `${agent.id} · $0 · ${agent.loginHrs}h`;
+    main.append(name, small);
+
+    const side = document.createElement('div');
+    side.className = 'p-side';
+    const left = document.createElement('span');
+    left.className = 'left';
+    left.textContent = `${agent.remainingHours}h left`;
 
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn';
     button.textContent = 'Support';
     button.addEventListener('click', () => pickSupporter(agent));
+    side.append(left, button);
 
-    li.append(left, who, button);
+    li.append(main, side);
     ui.priorityList.appendChild(li);
   });
 }
@@ -1808,55 +1942,152 @@ function clockTime(ms) {
   return window.taskSupport.formatClock(new Date(ms));
 }
 
-function renderShiftClock() {
-  // Before the first state lands there is no shift to draw. A clean machine with
-  // no sheet and no account spends its first seconds in exactly that state, so
-  // this has to be a quiet wait, not a throw every second.
-  if (!ui.shiftClockHm || !state) return;
-  const shift = state.shift || {};
-  const startMs = shift.start ? new Date(shift.start).getTime() : NaN;
-  const endMs = shift.end ? new Date(shift.end).getTime() : NaN;
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
-    ui.shiftClockHm.textContent = '—';
-    if (ui.shiftClockSec) ui.shiftClockSec.textContent = '';
-    return;
-  }
-  const now = Date.now();
-  // Before the shift starts the clock shows the shift that just ended, at its full
-  // length, and the note says so. A figure of 0m 00s beside "starts in 11h 59m" is
-  // arithmetically true and reads as a screen that lost the shift it was reporting.
-  const before = now < startMs;
-  // The heading has to agree with the figure under it: a 9h 00m that is the last
-  // shift's length cannot sit under "On the clock this shift".
-  if (ui.shiftClockTitle) {
-    ui.shiftClockTitle.textContent = before
-      ? 'The last shift'
-      : now >= endMs
-        ? 'This shift is closed'
-        : 'On the clock this shift';
-  }
-  const at = Math.min(Math.max(now, startMs), endMs);
-  const elapsedMs = before ? Math.max(0, endMs - startMs) : Math.max(0, at - startMs);
-  const minutes = Math.floor(elapsedMs / 60000);
-  const seconds = Math.floor((elapsedMs % 60000) / 1000);
-  ui.shiftClockHm.textContent = duration(minutes);
-  if (ui.shiftClockSec) {
-    ui.shiftClockSec.textContent = !before && now < endMs ? `${String(seconds).padStart(2, '0')}s` : '';
-  }
-  if (ui.shiftClockNote) {
-    const from = clockTime(startMs);
-    const to = clockTime(endMs);
-    ui.shiftClockNote.textContent = before
-      ? `The last shift ran ${from} to ${to}. This one starts in ${duration(Math.ceil((startMs - now) / 60000))}. Counted the clock, not the dialer login.`
-      : now >= endMs
-        ? `The ${from} to ${to} shift is over. This counted the clock, not the dialer login.`
-        : `Counts from the ${from} shift start on the clock, not from the dialer login. Shift ends ${to}.`;
-  }
+/**
+ * The shift panel: the dialer as the sheet states it, with the two things the sheet
+ * does not do for him - subtracting pause and dispo from total login, and showing
+ * the wait and the customer time apart - and the day's challenge beside the money.
+ * Every figure here is the sheet's own; the only arithmetic is the subtraction, and
+ * it is shown so it can be checked by hand.
+ */
+function parseClockText(text) {
+  const parts = String(text || '').trim().split(':').map(Number);
+  if (!parts.length || parts.some((n) => !Number.isFinite(n))) return null;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0] * 60;
+}
+function clockFromSeconds(total) {
+  const s = Math.max(0, Math.round(total));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
 
-setInterval(renderShiftClock, 1000);
+function renderShiftPanel() {
+  const host = el('shift-panel');
+  if (!host) return;
+  const ownId = String((state.settings && state.settings.ownAgentId) || '');
+  const own = ownId ? ((state.agents || []).find((a) => String(a.id) === ownId) || null) : null;
+  host.textContent = '';
+  if (!own) {
+    const wait = document.createElement('p');
+    wait.className = 'shift-panel-empty hint';
+    wait.textContent = ownId ? 'The sheet has not answered for your number yet.' : 'Set your agent number and the dialer panel fills in.';
+    host.appendChild(wait);
+    return;
+  }
+  const total = parseClockText(own.totalLogin);
+  const pause = parseClockText(own.pause);
+  const dispo = parseClockText(own.dispo);
+  const wait = parseClockText(own.wait);
+  const customer = parseClockText(own.customer);
 
-/* ---------------------------------------------------------------- shift */
+  const line = (label, value, cls) => {
+    const row = document.createElement('div');
+    row.className = `shift-line${cls ? ` ${cls}` : ''}`;
+    const l = document.createElement('span');
+    l.className = 'shift-line-label';
+    l.textContent = label;
+    const v = document.createElement('b');
+    v.className = 'shift-line-value';
+    v.textContent = value;
+    row.append(l, v);
+    return row;
+  };
+
+  const counted = document.createElement('div');
+  counted.className = 'shift-panel-block';
+  counted.appendChild(line('Total login', total == null ? '\u2014' : clockFromSeconds(total)));
+  if (wait != null || customer != null) {
+    const split = document.createElement('p');
+    split.className = 'shift-panel-note';
+    split.textContent = [
+      wait != null ? `wait ${clockFromSeconds(wait)}` : null,
+      customer != null ? `with a customer ${clockFromSeconds(customer)}` : null
+    ].filter(Boolean).join(' \u00b7 ');
+    counted.appendChild(split);
+  }
+  if (total != null && (pause != null || dispo != null)) {
+    const off = (pause || 0) + (dispo || 0);
+    counted.appendChild(line('pause + dispo taken off', `\u2212 ${clockFromSeconds(off)}`, 'subtract'));
+    counted.appendChild(line('counts toward the shift', clockFromSeconds(total - off), 'total'));
+  }
+
+  const moneyBlock = document.createElement('div');
+  moneyBlock.className = 'shift-panel-block';
+  moneyBlock.appendChild(line('Revenue', money(own.revenue)));
+  moneyBlock.appendChild(line('Cost', money(own.cost)));
+  moneyBlock.appendChild(line('Profit', money(own.profit), 'total'));
+
+  const ch = (state.challenge && state.challenge.target) || null;
+  const dayBlock = document.createElement('div');
+  dayBlock.className = 'shift-panel-block';
+  if (ch && ch.monthProfit != null && ch.todayTotal != null) {
+    dayBlock.appendChild(line('Today\u2019s challenge', `${money(ch.monthProfit)} of ${money(ch.todayTotal)}`, 'total'));
+    dayBlock.appendChild(line(ch.today > 0 ? 'left today' : 'today', ch.today > 0 ? money(ch.today) : 'met'));
+  } else {
+    dayBlock.appendChild(line('Today\u2019s challenge', '\u2014'));
+  }
+
+  host.append(counted, moneyBlock, dayBlock);
+}
+
+function renderShiftClock() {
+  renderShiftPanel();
+  // The hero of this tab has to be something that changes. The length of a shift is
+  // the same figure all evening, so it belongs on the strip card as a line, not as
+  // the biggest number on the screen: what he opens Breaks to see is when he is off
+  // the phones next, or how long is left of the break he is on.
+  if (!ui.shiftClockHm || !state) return;
+  const setSec = (t) => { if (ui.shiftClockSec) ui.shiftClockSec.textContent = t || ''; };
+  const setTitle = (t) => { if (ui.shiftClockTitle) ui.shiftClockTitle.textContent = t; };
+  const setNote = (t) => { if (ui.shiftClockNote) ui.shiftClockNote.textContent = t; };
+  const now = Date.now();
+  const breaks = state.breaks || {};
+  const plan = breaks.plan || [];
+  const running = breaks.running || null;
+
+  if (running && running.startedAt) {
+    const started = new Date(running.startedAt).getTime();
+    const allowance = Number(running.allowanceMin || 0);
+    const endMs = started + allowance * 60000;
+    const leftMs = endMs - now;
+    const mins = Math.floor(Math.abs(leftMs) / 60000);
+    const secs = Math.floor((Math.abs(leftMs) % 60000) / 1000);
+    ui.shiftClockHm.textContent = `${mins}m`;
+    setSec(` ${String(secs).padStart(2, '0')}s`);
+    setTitle(`On a break \u00b7 ${running.label || 'Break'}`);
+    setNote(leftMs >= 0
+      ? `${allowance} min allowance \u00b7 ${duration(mins)} left`
+      : `${duration(mins)} over the ${allowance} min allowance`);
+    return;
+  }
+
+  const upcoming = plan
+    .filter((item) => !item.entry && item.dueAt && Number.isFinite(new Date(item.dueAt).getTime()))
+    .sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt))
+    .find((item) => new Date(item.dueAt).getTime() >= now - 60000);
+
+  if (!upcoming) {
+    ui.shiftClockHm.textContent = '\u2014';
+    setSec('');
+    const anyTimes = plan.some((item) => item.time);
+    setTitle(anyTimes ? 'No break left on this shift' : 'No break time set');
+    setNote(anyTimes
+      ? 'Every break on the plan has been taken.'
+      : 'Set the three times on the rows below and the app counts to them.');
+    return;
+  }
+
+  const dueMs = new Date(upcoming.dueAt).getTime();
+  const leftMin = Math.max(0, Math.round((dueMs - now) / 60000));
+  ui.shiftClockHm.textContent = leftMin > 0 ? duration(leftMin) : 'due now';
+  setSec('');
+  setTitle(`Next break \u00b7 ${upcoming.label || 'Break'}`);
+  const at = upcoming.time ? clockFromText(upcoming.time) : clockTime(dueMs);
+  setNote(`${at} \u00b7 ${upcoming.allowanceMin || 0} min allowance`);
+}
 
 function renderShift() {
   const shift = state.shift || {};
@@ -2050,14 +2281,14 @@ function renderRebuttals() {
       rebTotal.textContent = String(library);
       rebTotal.classList.remove('is-word');
     } else {
-      rebTotal.textContent = data.error ? 'could not be read' : 'not loaded yet';
+      rebTotal.textContent = data.error ? 'could not be read' : 'no objections loaded';
       rebTotal.classList.add('is-word');
     }
   }
   if (el('reb-fig-label')) {
     el('reb-fig-label').textContent = library
       ? `objections in the library · ${kinds} ${kinds === 1 ? 'kind' : 'kinds'}`
-      : 'objections in the library';
+      : '';
   }
   if (cats) {
     cats.querySelectorAll('.reb-chip').forEach((chip) => {
@@ -2072,6 +2303,14 @@ function renderRebuttals() {
   const setupHint = el('reb-setup-hint');
   const pick = el('reb-pick');
   const empty = !(data.entries || []).length;
+  // With no library there is nothing to read on the right, so the empty screen is one
+  // column that says what to do. An empty "What to say" panel is a box with nothing in
+  // it, and it reads as a fault rather than as a next step.
+  const split = document.querySelector('#view-rebuttals .ln-split');
+  if (split) split.classList.toggle('reb-empty', empty);
+  // A filter with nothing behind it is a control that cannot do anything: with no
+  // library the chips step aside and the sentence that says how to load it leads.
+  if (cats) cats.classList.toggle('hidden', empty);
   if (setup) {
     setup.classList.toggle('hidden', !empty);
     if (empty) {
@@ -2083,7 +2322,7 @@ function renderRebuttals() {
           ? `The rebuttals sheet could not be read: ${failure}`
           : data.signedIn
             ? 'The rebuttals sheet returned no entries yet.'
-            : 'The rebuttals load from the company sheet once you are signed in.';
+            : 'The rebuttals load from the company sheet once you are signed in and the sheet is chosen.';
       }
       if (pick) pick.classList.toggle('hidden', Boolean(failure) || !data.canPickFile);
       if (setupHint) {
@@ -2091,7 +2330,7 @@ function renderRebuttals() {
           ? 'It is read again on the next refresh, and when you reopen this tab.'
           : data.file
             ? `Reading ${data.file}`
-            : 'Read as your Google account.';
+            : 'Sign in under Settings, then choose the rebuttals sheet there.';
       }
     }
   }
@@ -2138,12 +2377,15 @@ function renderRebuttals() {
   }
   if (clientNode) clientNode.textContent = chosen.clientSays || chosen.topic || '—';
   if (replyNode) replyNode.textContent = chosen.reply || '—';
+  // The sheet's note is a warning to the agent, not a line the client must not hear,
+  // so a box labelled "do not repeat to the client" would say the opposite of what it
+  // holds. It stays off the call screen until we know which of the two it is.
   if (honestNode) {
-    honestNode.textContent = chosen.honest || '';
-    honestNode.classList.toggle('hidden', !chosen.honest);
+    honestNode.textContent = '';
+    honestNode.classList.add('hidden');
   }
   const honestWrap = el('reb-honest-wrap');
-  if (honestWrap) honestWrap.classList.toggle('hidden', !chosen.honest);
+  if (honestWrap) honestWrap.classList.add('hidden');
   if (metaNode) {
     // Only what the reader does not already say above it.
     const bits = [];
@@ -2215,6 +2457,8 @@ function renderRankScreen() {
     const cell = totalCellOff ? totalCellOff.closest('.rank-cell') : null;
     if (cell) cell.classList.remove('negative');
     if (empty) empty.classList.add('hidden');
+    const offLine = document.querySelector('#view-rank .rank-hero-line');
+    if (offLine) offLine.classList.add('hidden');
     body.textContent = '';
     return;
   }
@@ -2240,6 +2484,13 @@ function renderRankScreen() {
     const positives = Number(mine.positiveDays) || 0;
     const negatives = Number(mine.negativeDays) || 0;
     const daily = mine.daily || [];
+    const daysCard = document.querySelector('#view-rank .rank-days-card');
+    if (daysCard) daysCard.classList.remove('hidden');
+    const salbOn = el('rank-salb-rule');
+    if (salbOn) salbOn.classList.remove('hidden');
+    if (table) table.classList.remove('hidden');
+    const heroLine = document.querySelector('#view-rank .rank-hero-line');
+    if (heroLine) heroLine.classList.remove('hidden');
     const positiveSum = daily.filter((day) => day.profit > 0).reduce((total2, day) => total2 + day.profit, 0);
     const negativeSum = daily.filter((day) => day.profit < 0).reduce((total2, day) => total2 + day.profit, 0);
     setFigure(positive, money(positiveSum), false);
@@ -2264,8 +2515,8 @@ function renderRankScreen() {
     const pc = el('rank-positive-count');
     const nc = el('rank-negative-count');
     const tn = el('rank-total-note');
-    if (pc) pc.textContent = `${positives} day${positives === 1 ? '' : 's'}`;
-    if (nc) nc.textContent = `${negatives} day${negatives === 1 ? '' : 's'}`;
+    if (pc) pc.textContent = String(positives);
+    if (nc) nc.textContent = String(negatives);
     if (tn) {
       const calendar = state.month || null;
       if (calendar && calendar.days) {
@@ -2297,16 +2548,14 @@ function renderRankScreen() {
       dayCell.textContent = Number.isNaN(date.getTime())
         ? day.date
         : date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-      // The master's daily grid carries one figure a day: that day's profit. It does
-      // not carry revenue a day, and a word says so rather than a zero.
-      const revenue = document.createElement('td');
-      revenue.textContent = 'not in the master';
+      // The master's daily grid carries one figure a day: that day's profit. There is
+      // no revenue a day to show, so there is no revenue column at all.
       const close = document.createElement('td');
       close.textContent = money(day.profit);
       close.className = day.profit < 0 ? 'negative' : '';
       const runningCell = document.createElement('td');
       runningCell.textContent = day.running == null ? money(day.profit) : money(day.running);
-      tr.append(dayCell, revenue, close, runningCell);
+      tr.append(dayCell, close, runningCell);
       body.appendChild(tr);
     });
     if (empty) empty.classList.toggle('hidden', daily.length > 0);
@@ -2347,23 +2596,35 @@ function renderRankScreen() {
         ? `${calendar.days} day${calendar.days === 1 ? '' : 's'} of ${calendar.month} · counted by this app, day 1 to the last day`
         : `the master sheet could not give the month: ${masterMonth.error}`;
     }
+    // The failure is said once, in the days line. This line speaks only about what
+    // the cycle is, and only when there is a cycle to speak about.
+    if (sheetCycle) sheetCycle.textContent = '';
+    body.textContent = '';
+    // One telling, in the footer. The hero keeps its word, the line of day figures
+    // stays off until there are figures, and nothing puts a dash where a number goes.
+    const noteOff = el('rank-total-note');
+    if (noteOff) noteOff.textContent = '';
+    const placeOff = el('rank-position');
+    if (placeOff) placeOff.textContent = '';
+    const lineOff = document.querySelector('#view-rank .rank-hero-line');
+    if (lineOff) lineOff.classList.add('hidden');
+    // No box with nothing in it: one line on the page where the days would be, and
+    // the reason once, in the footer.
+    const daysCardOff = document.querySelector('#view-rank .rank-days-card');
+    if (daysCardOff) daysCardOff.classList.add('hidden');
+    // A rule about deducting a negative day means nothing on a month with no days.
+    const salbOff = el('rank-salb-rule');
+    if (salbOff) salbOff.classList.add('hidden');
+    if (table) table.classList.add('hidden');
+    if (empty) {
+      empty.classList.remove('hidden');
+      empty.textContent = 'Days not read yet';
+    }
     if (sheetCycle) {
       sheetCycle.textContent = window.__TS_WEB
-        ? 'The sheet\u2019s own cycle comes from the master workbook, which needs a Google sign-in. This page does not sign in, so the positive and negative day figures above are unread, not zero.'
-        : `The sheet's own cycle could not be read (${masterMonth.error}), so the positive and negative day figures above are unread, not zero.`;
+        ? 'The days and the month come from the master workbook, which needs a Google sign-in. This page does not sign in, so they are unread here - not a fault in the app, and nothing here is zero.'
+        : `The days and the month come from the master workbook, and that read did not come back: ${masterMonth.error}. Nothing here is zero - it is unread.`;
     }
-    body.textContent = '';
-    const tr = document.createElement('tr');
-    const cell = document.createElement('td');
-    cell.colSpan = 4;
-    cell.textContent = window.__TS_WEB
-      ? 'The month comes from the master workbook, which needs a Google sign-in. This page does not sign in, so the month is unread here - not a fault in the app, and nothing here is zero.'
-      : `The month is read from the master workbook, and that read did not come back: ${masterMonth.error}. Nothing here is zero - it is unread.`;
-    // The line is a sentence, not a figure: it wraps instead of running off the edge.
-    cell.style.whiteSpace = 'normal';
-    tr.appendChild(cell);
-    body.appendChild(tr);
-    if (empty) empty.classList.add('hidden');
     return;
   }
 
@@ -2542,20 +2803,58 @@ function renderIdentity() {
     // the orbit's core carries tonight's revenue; the chips carry the target and
     // the distance from it
     const heroRevenue = el('hero-revenue');
-    if (heroRevenue) heroRevenue.textContent = money(own.revenue);
+    // The hero reads in the challenge's measure, not a second one: the same profit,
+    // against the same figure the challenge is working to today. Two screens, one
+    // number - a dashboard that says "target reached" while the challenge says
+    // "$29.08 to go" is worse than either one being wrong.
+    const chTarget = (state.challenge && state.challenge.target) || null;
+    const useChallenge = Boolean(chTarget && chTarget.monthProfit != null && chTarget.todayTotal != null);
+    if (heroRevenue) heroRevenue.textContent = money(useChallenge ? chTarget.monthProfit : own.revenue);
     const heroId = el('own-id-badge');
     if (heroId) heroId.textContent = `#${own.id}`;
     ui.ownName.textContent = own.name;
     ui.ownName.classList.remove('unknown');
-    ui.ownMeta.textContent = `campaign ${own.campaign || '—'} · profit ${money(own.profit)}`;
+    // The campaign is a label, not a sentence: a chip beside the name. Profit is on
+    // the circle, so it is not repeated here.
+    ui.ownMeta.textContent = '';
+    const nameHost = ui.ownName.parentElement;
+    const oldChip = nameHost ? nameHost.querySelector('.hero-campaign') : null;
+    if (oldChip) oldChip.remove();
+    if (nameHost && own.campaign) {
+      const chip = document.createElement('span');
+      chip.className = 'hero-campaign';
+      chip.textContent = `campaign ${own.campaign}`;
+      nameHost.insertBefore(chip, ui.ownName.nextSibling);
+    }
     const revenue = Number(own.revenue) || 0;
-    ui.ownTargetFill.style.width = `${Math.max(0, Math.min(100, (revenue / limit) * 100))}%`;
-    ui.ownTargetFill.className = `target-fill ${revenue >= limit ? 'reached' : ''}`;
-    ui.ownTargetText.textContent = `${money(revenue)} of ${money(limit)}`;
+    const barNow = useChallenge ? Number(chTarget.monthProfit) || 0 : revenue;
+    const barGoal = useChallenge ? Number(chTarget.todayTotal) || 0 : limit;
+    const barPct = barGoal > 0 ? (barNow / barGoal) * 100 : 0;
+    ui.ownTargetFill.style.width = `${Math.max(0, Math.min(100, barPct))}%`;
+    ui.ownTargetFill.className = `target-fill ${barNow >= barGoal ? 'reached' : ''}`;
+    ui.ownTargetText.textContent = useChallenge
+      ? `${money(barNow)} of ${money(barGoal)} profit today`
+      : `${money(barNow)} of ${money(barGoal)}`;
     // The remaining amount is printed once, next to the big figure; this line only
-    // says "of $50.00" and flags a reached target.
-    ui.ownTargetState.textContent = revenue >= limit ? 'Target reached' : '';
-    ui.ownTargetState.className = revenue >= limit ? 'reached' : 'hint';
+    // says what it is out of and flags a reached target.
+    if (useChallenge) {
+      const leftToday = chTarget.today == null ? null : Number(chTarget.today);
+      ui.ownTargetState.textContent = leftToday == null
+        ? 'profit today'
+        : leftToday > 0 ? `${money(leftToday)} left today` : 'today met';
+      ui.ownTargetState.className = leftToday != null && leftToday > 0 ? 'hint' : 'reached';
+      // The circle already says what he has earned. The line beside it says the one
+      // thing the circle cannot: what is left, and what it is against.
+      const heroLine = el('hero-line');
+      if (heroLine) heroLine.textContent = `${money(Math.max(0, Number(chTarget.today) || 0))} left`;
+      const heroSub = el('hero-sub');
+      if (heroSub) heroSub.textContent = `to hit ${money(barGoal)} today`;
+      if (ui.ownGap) ui.ownGap.textContent = leftToday == null ? '\u2014' : money(Math.max(0, leftToday));
+      if (ui.ownGapLabel) ui.ownGapLabel.textContent = leftToday != null && leftToday > 0 ? 'to go today' : 'today';
+    } else {
+      ui.ownTargetState.textContent = revenue >= limit ? 'Target reached' : '';
+      ui.ownTargetState.className = revenue >= limit ? 'reached' : 'hint';
+    }
   } else if (!ownHistoryCase && String(state.settings.ownAgentId || '') && identityConfirmed()) {
     // He continued without the sheet: the number is his, the name is still pending.
     // His own call name is the one thing that may stand in for a sheet name, and only
@@ -2598,8 +2897,11 @@ function renderIdentity() {
       ui.ownMonth.textContent = `${month.label}: ${money(mine.profit)} profit${days ? ` · ${days}` : ''}${rate ? ` · ${rate}` : ''}`;
       ui.ownMonth.classList.remove('hidden');
     } else if (calendar && calendar.note) {
+      // A sentence about why there are no figures is a diagnosis, not a figure: it
+      // lives in the footer, once, and the head stays quiet instead of saying it
+      // twice on one screen.
       ui.ownMonth.textContent = calendar.note;
-      ui.ownMonth.classList.remove('hidden');
+      ui.ownMonth.classList.add('hidden');
     } else if (month && month.error) {
       ui.ownMonth.textContent = `This month from the master sheet: ${month.error}.`;
       ui.ownMonth.classList.remove('hidden');
@@ -2608,6 +2910,13 @@ function renderIdentity() {
       ui.ownMonth.classList.remove('hidden');
     } else {
       ui.ownMonth.classList.add('hidden');
+    }
+    // The sentence is diagnosis, so it lives in the footer: same words, out of the
+    // middle of the card.
+    const diagnostic = el('own-diagnostic');
+    if (diagnostic) {
+      const note = (calendar && calendar.note) || '';
+      diagnostic.textContent = note || (ui.ownMonth.classList.contains('hidden') ? '' : ui.ownMonth.textContent);
     }
   }
 
@@ -2702,9 +3011,11 @@ function renderXp() {
   const supporterName = (state.supported && state.supported.agent && state.supported.agent.name)
     || (state.lock && state.lock.record && state.lock.record.name)
     || (state.support && state.support.mine && state.support.mine.supporterName)
-    || '—';
+    || '';
 
-  ui.xpTitle.textContent = `XP for ${supporterName}`;
+  // A dash where a name belongs reads as a missing reading. With nobody chosen yet the
+  // line says whose work the bar is counting: the client's.
+  ui.xpTitle.textContent = supporterName ? `XP for ${supporterName}` : 'XP for this client';
   ui.xpValue.textContent = `${money(xp)} / ${money(goal)}`;
   ui.xpFill.style.width = `${pct}%`;
   ui.xpFill.className = `xp-fill ${xp >= goal ? 'full' : ''}`;
@@ -2873,9 +3184,10 @@ function buildGrid() {
     amount.className = 'amount';
     const value = bucketOf(offer) === 'sameDay' ? offer.sameDay : offer.otherTime;
     amount.textContent = moneyShort(value);
-    if (offer.otherTimeLabel) {
+    const suffix = timeSuffix(offer.otherTimeLabel);
+    if (suffix) {
       const em = document.createElement('em');
-      em.textContent = ` ${offer.otherTimeLabel}`;
+      em.textContent = ` · ${suffix}`;
       amount.appendChild(em);
     }
     top.append(step, amount);
@@ -2981,6 +3293,9 @@ function updateGridState() {
       stateChip.classList.toggle('counted', counted);
       stateChip.classList.toggle('pending', !counted);
       stateChip.dataset.state = counted ? 'counted' : 'pending';
+      // Twelve cards each saying "pending" said nothing: it is the resting state of every
+      // offer. The chip speaks when he has done something to this one.
+      stateChip.classList.toggle('hidden', !tick);
     }
     box.classList.toggle('delayed', !sameDay);
     box.querySelectorAll('.tick').forEach((button) => {
@@ -3000,6 +3315,11 @@ function updateGridState() {
 function renderCoach() {
   const coach = (state && state.coach) || null;
   if (!ui.coachTitle) return;
+  // With no shift running the coach has nothing to say, so it is two lines on the page
+  // rather than a box drawn round a sentence. Ali, Jan 2: a box makes whatever is inside
+  // it look like the main thing on the screen.
+  const coachCard = document.getElementById('coach-card');
+  if (coachCard) coachCard.classList.toggle('is-idle', !coach || !coach.goal);
   if (!coach) {
     ui.coachTitle.textContent = 'The coach has nothing to say yet.';
     if (ui.coachWindow) ui.coachWindow.textContent = '';
@@ -3030,6 +3350,22 @@ function renderCoach() {
     }
   }
   if (ui.coachNote) ui.coachNote.textContent = coach.note || '';
+}
+
+/**
+ * The sheet's own words for when an offer pays: "Next Day", "2:Days", "Hours". Spoken in
+ * the card as one shape - a dot, then the time - so twelve cards read as one list instead of
+ * four different notations. Ali, Jan 2: "$30 Hours" and "$48 2Days" were not readable at a
+ * glance. The label itself is untouched: the delay arithmetic reads it elsewhere.
+ */
+function timeSuffix(raw) {
+  const text = String(raw || '').trim().toLowerCase();
+  if (!text) return '';
+  if (/next/.test(text)) return 'next day';
+  const days = text.match(/^(\d+)\s*:?\s*days?$/);
+  if (days) return `${days[1]} days`;
+  if (/hour/.test(text)) return 'hourly';
+  return text;
 }
 
 function renderOffersTab() {
@@ -3182,7 +3518,75 @@ function buildBreakRows() {
   });
 }
 
+/**
+ * The shift as one strip: eight hours across, the three breaks where they fall, and
+ * a marker for now. It answers "where am I in this shift, and when is my next break"
+ * in one look, which the list of three rows could not.
+ */
+function renderShiftStrip() {
+  const host = el('shift-strip-marks');
+  if (!host) return;
+  const shift = (state && state.shift) || null;
+  const start = shift && shift.start ? new Date(shift.start).getTime() : NaN;
+  const end = shift && shift.end ? new Date(shift.end).getTime() : NaN;
+  const meta = el('shift-strip-meta');
+  const startLabel = el('shift-strip-start');
+  const endLabel = el('shift-strip-end');
+  const elapsed = el('shift-strip-elapsed');
+  const nowMark = el('shift-strip-now');
+  host.textContent = '';
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    if (meta) meta.textContent = 'The shift times are not set for this agent';
+    if (startLabel) startLabel.textContent = '\u2014';
+    if (endLabel) endLabel.textContent = '\u2014';
+    if (elapsed) elapsed.style.width = '0%';
+    if (nowMark) nowMark.classList.add('hidden');
+    return;
+  }
+  const span = end - start;
+  const pct = (t) => Math.max(0, Math.min(100, ((t - start) / span) * 100));
+  if (startLabel) startLabel.textContent = clockTime(start);
+  if (endLabel) endLabel.textContent = clockTime(end);
+  const now = Date.now();
+  const plan = ((state.breaks && state.breaks.plan) || []);
+  let placed = 0;
+  plan.forEach((item) => {
+    // The break's own due moment, not "now plus a countdown": a countdown drifts by
+    // the seconds between two renders, and a break at 6:00 PM has to sit at 6:00 PM.
+    const at = item.dueAt ? new Date(item.dueAt).getTime()
+      : (item.minutesUntilDue != null && Number.isFinite(Number(item.minutesUntilDue))
+        ? now + Number(item.minutesUntilDue) * 60000
+        : NaN);
+    if (!Number.isFinite(at)) return;
+    const atPct = pct(at);
+    const mark = document.createElement('div');
+    mark.className = `shift-strip-mark ${item.status || 'upcoming'}`;
+    mark.style.left = `${atPct}%`;
+    const label = document.createElement('span');
+    const name = item.label || item.name || 'Break';
+    label.textContent = `${name} · ${clockTime(at)}`;
+    mark.appendChild(label);
+    mark.title = `${name}: ${clockTime(at)} · ${item.allowanceMin || 0} min allowance`;
+    host.appendChild(mark);
+    placed += 1;
+  });
+  if (meta) {
+    const length = duration(Math.round(span / 60000));
+    meta.textContent = placed
+      ? `${clockTime(start)} \u2192 ${clockTime(end)} · ${length} shift · ${placed} break${placed === 1 ? '' : 's'} on the strip`
+      : `${clockTime(start)} \u2192 ${clockTime(end)} · ${length} shift · no break has a time set`;
+  }
+  const nowPct = pct(now);
+  if (elapsed) elapsed.style.width = `${nowPct}%`;
+  if (nowMark) {
+    const inside = now >= start && now <= end;
+    nowMark.classList.toggle('hidden', !inside);
+    if (inside) nowMark.style.left = `${nowPct}%`;
+  }
+}
+
 function renderBreaks() {
+  renderShiftStrip();
   const data = state.breaks || {};
   const plan = data.plan || [];
   const running = data.running;
@@ -3212,6 +3616,16 @@ function renderBreaks() {
         : 'due now';
     } else {
       count.textContent = `in ${duration(item.minutesUntilDue)}`;
+    }
+    // The hint line under the name said "no time set" even after he set one: it was
+    // written once in the markup and never redrawn. It now says the time he chose.
+    const hint = row.querySelector('.br-name small');
+    if (hint) {
+      const what = String(item.hint || '').trim();
+      hint.textContent = what ? `${what} \u00b7 ` : '';
+      const when = document.createElement('b');
+      when.textContent = item.time ? `at ${clockFromText(item.time)}` : 'no time set';
+      hint.appendChild(when);
     }
     const allow = row.querySelector(`[data-break-allow="${item.id}"]`);
     allow.textContent = item.status === 'taken' && item.overrunText
@@ -3278,9 +3692,20 @@ function renderBreaks() {
 
 /* ---------------------------------------------------------------- log */
 
+/**
+ * When this client's own money reached the goal - never when the app as a whole did.
+ *
+ * The app-wide crossing belongs to the Time to $50 card, which says so. A row that carried
+ * twelve dollars showed the app's crossing time in its own column, so a client who never got
+ * near fifty read as if he had. Ali, Jan 2: no figure travels between tabs with the wrong
+ * meaning. A row under the goal shows a dash, and a row the sheet recorded a crossing for
+ * shows its own time.
+ */
 function rowTargetFor(row) {
   const record = state.targetRecord;
   if (row.reachedAt) return { at: row.reachedAt, minutes: row.minutesTo50 };
+  const own = Number(row.total);
+  if (!(own >= 50)) return { at: null, minutes: null };
   if (
     record &&
     row.shiftDate &&
@@ -3290,6 +3715,472 @@ function rowTargetFor(row) {
     return { at: record.at, minutes: record.minutes };
   }
   return { at: null, minutes: null };
+}
+
+
+/* ---------------------------------------------------------------- dashboard */
+/*
+ * The dashboard's own numbers, in the approved shape: the ring and the gap in the
+ * head, five figures on one line, then three cards and the wide sales card.
+ *
+ * Everything here reads what the app already holds: the challenge's target for
+ * today, the logout line, and the day the Offers tab is showing. A side that has
+ * not been read is a word, never a zero: on a money screen "$0.00" is a claim he
+ * did not earn anything.
+ */
+function dashDayEntry() {
+  const view = (state && state.dailyOffers) || null;
+  const days = (view && view.days) || [];
+  if (!days.length) return null;
+  return days.find((entry) => entry.day === ((view && view.day) || '')) || days[0] || null;
+}
+
+function dashWord(node, text) {
+  if (!node) return;
+  node.textContent = text;
+  node.classList.add('is-word');
+  node.classList.remove('is-figure');
+}
+
+function dashFigure(node, text) {
+  if (!node) return;
+  node.textContent = text;
+  node.classList.remove('is-word');
+  node.classList.add('is-figure');
+}
+
+function renderDashBoard() {
+  const own = (state && state.own) || null;
+  const limit = Number((state && state.threshold && state.threshold.value) || 50);
+  const chTarget = (state && state.challenge && state.challenge.target) || null;
+  const useChallenge = Boolean(chTarget && chTarget.monthProfit != null && chTarget.todayTotal != null);
+
+  /* The ring: the same fraction as the bar in Targets. It never carries a second
+     number, so the two readings cannot disagree. */
+  const ring = document.getElementById('dash-ring');
+  const ringPct = document.getElementById('dash-ring-pct');
+  if (ring && ringPct) {
+    const revenue = Number(own && own.revenue) || 0;
+    const goal = useChallenge ? Number(chTarget.todayTotal) || 0 : limit;
+    const now = useChallenge ? Number(chTarget.monthProfit) || 0 : revenue;
+    const pct = goal > 0 ? Math.max(0, Math.min(100, (now / goal) * 100)) : 0;
+    ring.style.setProperty('--ring-angle', `${(pct / 100) * 360}deg`);
+    ring.classList.toggle('reached', goal > 0 && now >= goal);
+    ringPct.textContent = goal > 0 ? `${Math.round(pct)}%` : '\u2014';
+  }
+
+  /* Targets: today in the challenge's measure, and the logout line. */
+  const todayFigure = document.getElementById('dash-target-today');
+  if (todayFigure) {
+    if (useChallenge) {
+      todayFigure.textContent = `${money(Number(chTarget.monthProfit) || 0)} of ${money(Number(chTarget.todayTotal) || 0)}`;
+    } else if (own) {
+      todayFigure.textContent = `${money(Number(own.revenue) || 0)} of ${money(limit)}`;
+    } else {
+      todayFigure.textContent = 'no number yet';
+    }
+  }
+  const logoutFigure = document.getElementById('dash-target-logout');
+  const logoutFill = document.getElementById('logout-fill');
+  const logoutText = document.getElementById('logout-text');
+  const revenue = Number(own && own.revenue) || 0;
+  if (logoutFigure && logoutFill && logoutText) {
+    if (!own) {
+      logoutFigure.textContent = 'no number yet';
+      logoutFill.style.width = '0%';
+      logoutText.textContent = `the ${money(limit)} line the floor logs out at`;
+    } else {
+      const left = Math.max(0, limit - revenue);
+      logoutFigure.textContent = revenue >= limit ? 'past it' : `${money(left)} to go`;
+      logoutFill.style.width = `${Math.max(0, Math.min(100, (revenue / limit) * 100))}%`;
+      logoutFill.className = `target-fill ${revenue >= limit ? 'reached' : ''}`;
+      logoutText.textContent = `${money(revenue)} of ${money(limit)} · the line the floor logs out at`;
+    }
+  }
+
+  /* Today: what the app logged, what the sheet credited, and how much of it pairs. */
+  const countedNode = document.getElementById('dash-counted');
+  const loggedNode = document.getElementById('dash-logged');
+  const matchedNode = document.getElementById('dash-matched');
+  const todayNote = document.getElementById('dash-today-note');
+  const view = (state && state.dailyOffers) || null;
+  const entry = dashDayEntry();
+  const totals = (entry && entry.totals) || null;
+  const everRead = Boolean(view && view.everRead);
+  const readError = (view && view.readError) || '';
+
+  if (loggedNode) {
+    const lines = (entry && entry.logged) || [];
+    if (!lines.length) dashWord(loggedNode, 'none yet');
+    else dashFigure(loggedNode, `${lines.length} offer${lines.length === 1 ? '' : 's'} · ${money(totals ? totals.loggedMoney : 0)}`);
+  }
+  if (countedNode) {
+    if (!everRead) dashWord(countedNode, 'not read yet');
+    else if (readError) dashWord(countedNode, 'could not read');
+    else if (!totals || !totals.creditedRows) dashWord(countedNode, 'nothing credited');
+    else dashFigure(countedNode, `${totals.creditedRows} sale${totals.creditedRows === 1 ? '' : 's'} · ${money(totals.creditedMoney)}`);
+  }
+  if (matchedNode) {
+    if (!everRead) dashWord(matchedNode, 'not read yet');
+    else if (readError) dashWord(matchedNode, 'could not read');
+    else if (!totals || !totals.creditedRows) dashWord(matchedNode, 'nothing to match');
+    else dashFigure(matchedNode, `${totals.matchedRows} of ${totals.creditedRows}`);
+  }
+  /* The biggest credited row of the day, named. Every figure on this card comes from
+     the day the sheet credited, and from nothing else: a day with no record is a
+     word, never today's numbers under yesterday's name. */
+  const biggestNode = document.getElementById('dash-biggest');
+  if (biggestNode) {
+    const rows = (entry && entry.credited) || [];
+    const top = rows.reduce((best, row) => (Number(row.revenue) > Number(best ? best.revenue : -1) ? row : best), null);
+    if (!everRead) dashWord(biggestNode, 'not read yet');
+    else if (readError) dashWord(biggestNode, 'could not read');
+    else if (!top) dashWord(biggestNode, 'nothing credited');
+    else {
+      dashFigure(biggestNode, `${top.name || top.key} \u00b7 ${money(top.revenue)}`);
+      biggestNode.title = `${top.name || top.key} \u00b7 ${money(top.revenue)}`;
+    }
+  }
+  if (todayNote) {
+    todayNote.textContent = !everRead
+      ? 'The sales tab has not been read on this machine yet. It is read every half hour.'
+      : readError
+        ? `The sales tab could not be read: ${readError}`
+        : 'An offer is only counted when the sheet carries it.';
+  }
+
+  /* The wide card: the credited rows of the day, named, priced and marked. */
+  const rowsHost = document.getElementById('dash-sales-rows');
+  const meta = document.getElementById('dash-sales-meta');
+  const note = document.getElementById('dash-sales-note');
+  if (!rowsHost) return;
+  rowsHost.textContent = '';
+  const rows = (entry && entry.credited) || [];
+  const label = entry && entry.day ? dailyDayLabel(entry.day) : '';
+  if (meta) meta.textContent = label ? `credited ${label}` : 'credited today';
+  if (!everRead || readError) {
+    const empty = document.createElement('p');
+    empty.className = 'dash-sales-empty';
+    empty.textContent = !everRead
+      ? 'Not read yet. The sheet is read every half hour, and the first read is what dates every row.'
+      : `Could not read the sheet: ${readError}`;
+    rowsHost.append(empty);
+    if (note) note.textContent = '';
+    return;
+  }
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'dash-sales-empty';
+    empty.textContent = 'Nothing is credited to you on this day yet.';
+    rowsHost.append(empty);
+    if (note) note.textContent = '';
+    return;
+  }
+  const shown = rows.slice(0, 4);
+  shown.forEach((row) => {
+    const line = document.createElement('div');
+    line.className = 'dash-sale';
+    const name = document.createElement('span');
+    name.className = 'dash-sale-name';
+    name.textContent = row.name || row.key || 'offer';
+    const sales = document.createElement('span');
+    sales.className = 'dash-sale-sales';
+    sales.textContent = `${Number(row.sales) || 0} sale${(Number(row.sales) || 0) === 1 ? '' : 's'}`;
+    const value = document.createElement('b');
+    value.className = 'dash-sale-value';
+    value.textContent = money(row.revenue);
+    const state_ = document.createElement('span');
+    state_.className = `dash-sale-state ${row.state === 'matched' ? 'ok' : row.state === 'unmatched' ? 'warn' : 'off'}`;
+    state_.textContent = row.state === 'matched' ? 'matched' : row.state === 'unmatched' ? 'not matched' : 'not mapped';
+    line.append(name, sales, value, state_);
+    rowsHost.append(line);
+  });
+  if (note) {
+    const rest = rows.length - shown.length;
+    note.textContent = rest > 0
+      ? `${rest} more row${rest === 1 ? '' : 's'} on the Offers tab.`
+      : `${rows.length} credited row${rows.length === 1 ? '' : 's'} · ${money(totals ? totals.creditedMoney : 0)} credited · ${totals ? totals.matchedRows : 0} matched to an offer in the app.`;
+  }
+}
+
+/* ---------------------------------------------------------------- challenge */
+
+// The daily challenge screen. Everything on it comes from the calculation in
+// src/main/challenge.js: the day's target, the ladder of stages, the gap to the
+// places he is chasing, and the routes built from what the sheet actually paid.
+// A figure the app could not read is said out loud - never drawn as a zero.
+
+function challengeRow(cells) {
+  const li = document.createElement('li');
+  cells.forEach((cell) => {
+    const span = document.createElement('span');
+    if (cell && cell.className) span.className = cell.className;
+    span.textContent = cell && cell.text != null ? String(cell.text) : '';
+    li.append(span);
+  });
+  return li;
+}
+
+function challengeEmpty(node, text) {
+  if (!node) return;
+  node.textContent = '';
+  const li = document.createElement('li');
+  li.className = 'challenge-empty';
+  li.textContent = text;
+  node.append(li);
+}
+
+// The ring is drawn from zero when the tab is opened: the arcs start on the full
+// circle and run to the figure the data holds. It is the same number either way -
+// only the way it arrives is different - and reduced motion shows it finished.
+function drawChallengeRing() {
+  const ring = document.getElementById('challenge-ring');
+  if (!ring || !window.motion || motion.reduced()) return;
+  const arcs = [...ring.querySelectorAll('.ch-arc-today, .ch-arc-block')];
+  arcs.forEach((arc, index) => {
+    const target = arc.getAttribute('stroke-dashoffset') || '0';
+    arc.style.transition = 'none';
+    arc.style.strokeDashoffset = '100';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      arc.style.transition = `stroke-dashoffset ${index ? 900 : 760}ms cubic-bezier(.22, .61, .36, 1)`;
+      arc.style.strokeDashoffset = target;
+    }));
+  });
+}
+
+function renderChallenge() {
+  const target = document.getElementById('challenge-target');
+  if (!target) return;
+  const data = (state && state.challenge) || null;
+  const strip = document.getElementById('challenge-strip');
+  const ring = document.getElementById('challenge-ring');
+  const measure = document.getElementById('challenge-measure');
+  const unit = document.getElementById('challenge-unit');
+  const month = document.getElementById('challenge-month');
+  const total = document.getElementById('challenge-total');
+  const under = document.getElementById('challenge-under');
+  const avgLine = document.getElementById('challenge-avg');
+  const routes = document.getElementById('challenge-routes');
+  const planNote = document.getElementById('challenge-plan-note');
+  const planFoot = document.getElementById('challenge-plan-foot');
+  const chase = document.getElementById('challenge-chase');
+
+  const clear = (node) => { if (node) node.textContent = ''; };
+
+  if (!data || !data.block) {
+    target.textContent = 'Not counting yet';
+    target.classList.add('challenge-unknown');
+    if (measure) measure.textContent = 'the shift day could not be read';
+    clear(strip); clear(ring); clear(under); clear(avgLine); clear(chase);
+    [month, total].forEach((node) => { if (node) node.textContent = '\u2014'; });
+    if (routes) challengeEmpty(routes, 'Nothing to plan.');
+    return;
+  }
+  target.classList.remove('challenge-unknown');
+
+  const block = data.block;
+  const headline = data.headline || {};
+  const spread = data.spread || {};
+  const todayRevenue = data.revenue ? data.revenue.today : null;
+  const places = (data.rivals && data.rivals.places) || [];
+
+  // ---- the stage strip
+  if (strip) {
+    strip.textContent = '';
+    [
+      {
+        label: 'First two hours',
+        sub: `$${data.early.low}\u2013${data.early.high} revenue`,
+        // The early window has no time of day in the ledger, so its own figure is
+        // unknown - but a day already past $50 is past $20-30 by arithmetic, and a
+        // tick below an unticked stage would be a lie the screen tells itself.
+        state: todayRevenue != null && todayRevenue >= data.early.high
+          ? 'done'
+          : data.early.met == null ? '' : data.early.met ? 'done' : data.stage === 'first-two-hours' ? 'now' : ''
+      },
+      {
+        label: 'Then',
+        sub: '$50 revenue',
+        state: todayRevenue == null ? '' : todayRevenue >= 50 ? 'done' : data.stage === 'fifty' ? 'now' : ''
+      },
+      {
+        label: `Days ${block.first}\u2013${block.last}`,
+        sub: block.kind === 'profit'
+          ? `${money(data.target.month)} profit \u00b7 ${data.target.monthProfit == null ? 'unknown' : money(data.target.monthProfit)} banked`
+          : 'top 10, then 5, then 3',
+        state: block.kind === 'profit' ? 'now' : ''
+      },
+      {
+        label: 'Days 11\u201320',
+        sub: 'top 10, then 5, then 3',
+        state: block.kind === 'rank' ? 'now' : ''
+      }
+    ].forEach((stage) => {
+      const seg = document.createElement('div');
+      seg.className = `ch-seg ${stage.state}`.trim();
+      const head = document.createElement('b');
+      if (stage.state === 'done') {
+        const tick = document.createElement('i');
+        tick.textContent = '\u2713';
+        head.append(tick);
+      }
+      head.append(document.createTextNode(stage.label));
+      const sub = document.createElement('span');
+      sub.textContent = stage.sub;
+      seg.append(head, sub);
+      strip.append(seg);
+    });
+  }
+
+  // ---- the two rings: today on the outside, the block on the thin inside
+  const earned = data.target.monthProfit;
+  const todayGoal = data.target.todayTotal;
+  const blockGoal = data.target.month;
+  const todayShare = earned != null && todayGoal > 0 ? Math.max(0, Math.min(1, earned / todayGoal)) : 0;
+  const blockShare = earned != null && blockGoal > 0 ? Math.max(0, Math.min(1, earned / blockGoal)) : 0;
+  if (ring) {
+    const R = 140;
+    const RI = 126;
+    const C = 150;
+    const co = 2 * Math.PI * R;
+    const ci = 2 * Math.PI * RI;
+    const headAngle = todayShare * 360;
+    const hx = C + R * Math.sin((headAngle * Math.PI) / 180);
+    const hy = C - R * Math.cos((headAngle * Math.PI) / 180);
+    // Ten marks on the ring itself, one per day of the block, pointing inward.
+    let ticks = '';
+    for (let i = 0; i < 10; i += 1) {
+      const angle = (i * 360) / 10;
+      const rad = (angle * Math.PI) / 180;
+      const outer = R - 2;
+      const inner = R - 10;
+      const x1 = C + outer * Math.sin(rad);
+      const y1 = C - outer * Math.cos(rad);
+      const x2 = C + inner * Math.sin(rad);
+      const y2 = C - inner * Math.cos(rad);
+      const done = block.kind === 'profit' ? i + 1 < data.day : false;
+      const today = block.kind === 'profit' && i + 1 === data.day;
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="ch-tick ${done ? 'done' : today ? 'today' : 'rest'}" />`;
+    }
+    ring.innerHTML = `
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <circle cx="150" cy="150" r="140" class="ch-track" stroke-width="6" />
+        <circle cx="150" cy="150" r="140" class="ch-arc-today" stroke-width="6" stroke-linecap="round"
+          pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${(100 * (1 - todayShare)).toFixed(2)}"
+          style="--ch-to:${(100 * (1 - todayShare)).toFixed(2)}"
+          transform="rotate(-90 150 150)" />
+        <circle cx="150" cy="150" r="126" class="ch-track-inner" stroke-width="2" />
+        <circle cx="150" cy="150" r="126" class="ch-arc-block" stroke-width="2" stroke-linecap="round"
+          pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${(100 * (1 - blockShare)).toFixed(2)}"
+          style="--ch-to:${(100 * (1 - blockShare)).toFixed(2)}"
+          transform="rotate(-90 150 150)" />
+        ${ticks}
+        <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4.5" class="ch-head" />
+      </svg>`;
+  }
+
+  // ---- the figure inside the ring
+  if (headline.measure === 'rank') {
+    target.textContent = 'Top 10';
+    if (measure) measure.textContent = 'the place is the target';
+    if (unit) unit.textContent = 'by total profit';
+  } else if (headline.value == null) {
+    target.textContent = 'Unknown';
+    target.classList.add('challenge-unknown');
+    if (measure) measure.textContent = headline.measure === 'profit' ? 'month profit not read' : 'revenue not read';
+    if (unit) unit.textContent = '';
+  } else {
+    target.textContent = money(headline.value);
+    if (measure) measure.textContent = headline.measure === 'profit' ? 'still to earn today' : headline.label;
+    if (unit) unit.textContent = headline.measure === 'profit' ? 'profit' : 'revenue';
+  }
+  if (month) month.textContent = earned == null ? 'unknown' : money(earned);
+  if (total) total.textContent = todayGoal == null ? '\u2014' : money(todayGoal);
+
+  // ---- the two lines under the ring
+  if (under) {
+    under.textContent = data.target.left == null
+      ? ''
+      : `Block target ${money(blockGoal)} \u00b7 ${money(data.target.left)} left \u00b7 ${data.target.daysLeft} day${data.target.daysLeft === 1 ? '' : 's'} \u00b7 ${spread.perDay == null ? '\u2014' : money(spread.perDay)} a day`;
+  }
+  if (avgLine) {
+    if (data.average == null || spread.perDay == null) {
+      avgLine.textContent = 'Your average per worked day is not known yet.';
+    } else {
+      const behind = Math.round((spread.perDay - data.average) * 100) / 100;
+      avgLine.textContent = behind > 0
+        ? `Your average ${money(data.average)} a day \u00b7 ${money(behind)} behind the pace`
+        : `Your average ${money(data.average)} a day \u00b7 on the pace or ahead`;
+    }
+  }
+
+  // ---- the plan
+  const plan = data.plan || {};
+  if (routes) {
+    routes.textContent = '';
+    if (plan.routes && plan.routes.length) {
+      plan.routes.slice(0, 3).forEach((route, index) => {
+        const li = challengeRow([
+          { text: String(index + 1), className: 'ch-n num' },
+          { text: route.label, className: 'ch-route-label' },
+          { text: `${route.calls} call${route.calls === 1 ? '' : 's'}`, className: 'hint' },
+          { text: money(route.money), className: 'ch-amt num' }
+        ]);
+        if (index === 0) li.classList.add('first');
+        routes.append(li);
+      });
+    } else if (plan.need == null && plan.offers && plan.offers.length) {
+      // No revenue need to plan against, so the card shows what the sheet actually
+      // paid on this update: the same evidence, without pretending it is a route.
+      plan.offers.slice(0, 3).forEach((offer, index) => {
+        const li = challengeRow([
+          { text: String(index + 1), className: 'ch-n num' },
+          { text: offer.name, className: 'ch-route-label' },
+          { text: `${offer.count}\u00d7 paid`, className: 'hint' },
+          { text: money(offer.unit), className: 'ch-amt num' }
+        ]);
+        if (index === 0) li.classList.add('first');
+        routes.append(li);
+      });
+    } else if (plan.need == null) {
+      challengeEmpty(routes, 'The day\u2019s target is profit and an offer pays revenue, so there is no dollar route to draw.');
+    } else {
+      challengeEmpty(routes, 'No set of the offers the sheet has paid reaches what is left today.');
+    }
+  }
+  if (planNote) {
+    planNote.textContent = plan.need == null
+      ? 'what the sheet paid most on this update'
+      : `${money(plan.need)} of revenue left \u00b7 fewest calls first`;
+  }
+  if (planFoot) planFoot.textContent = '';
+
+  // ---- one thin line: where he is, who is above him, and by how much
+  if (chase) {
+    chase.textContent = '';
+    const near = places.length ? places[0] : (data.rivals && data.rivals.nearest) || null;
+    const position = data.rivals && data.rivals.position;
+    const of = data.rivals && data.rivals.of;
+    const bit = (text, className) => {
+      const span = document.createElement('span');
+      if (className) span.className = className;
+      span.textContent = text;
+      chase.append(span);
+    };
+    if (position && near && near.holder) {
+      bit(`You're ${position} of ${of}`, '');
+      // The name and the place of the agent above him used to sit in this line.
+      // The gap in money says the same thing about his position and says nothing
+      // about a colleague, so the line carries the gap alone.
+      bit(near.reached ? 'reached' : `${money(near.gap)} away`, 'ch-away num');
+    } else if (position) {
+      bit(`You're ${position} of ${of}`, '');
+      bit('nobody above is readable', 'hint');
+      bit('', '');
+    } else {
+      bit('The floor could not be ranked', 'hint');
+    }
+  }
 }
 
 function renderUnlockLog() {
@@ -3370,17 +4261,23 @@ function pickLogDay(days) {
   return dates.length ? dates[0] : 'all';
 }
 
+// The lines the sales tab has settled. offerDelay.js keys them as
+// `${row.id}:${line.offerId}`, so the chip looks them up in that same shape;
+// with no settlement the set is empty and no row carries a mark.
+function countedLineSet() {
+  const counted = (state && state.settlement && state.settlement.counted) || [];
+  return new Set((Array.isArray(counted) ? counted : []).map(String));
+}
+
 function renderLogDays(days, choice) {
   if (!ui.logDay) return;
   const all = (state.log && state.log.rows) || [];
   const options = [
-    { value: 'all', label: `All days · ${all.length} ${all.length === 1 ? 'client' : 'clients'}` }
+    { value: 'all', label: 'All days' }
   ].concat(
     (days || []).map((day) => ({
       value: day.date,
-      label: `${dayLabel(day.date)}${day.date === todayKey() ? ' (today)' : ''} · ${day.clients} ${
-        day.clients === 1 ? 'client' : 'clients'
-      }`
+      label: `${dayLabel(day.date)}${day.date === todayKey() ? ' (today)' : ''} · ${day.clients}`
     }))
   );
   const signature = options.map((option) => `${option.value}:${option.label}`).join('|');
@@ -3398,6 +4295,7 @@ function renderLogDays(days, choice) {
 }
 
 function renderLog() {
+  const countedIds = countedLineSet();
   const log = state.log || { rows: [], totals: {} };
   const days = log.days || [];
   const dayChoice = pickLogDay(days);
@@ -3465,15 +4363,17 @@ function renderLog() {
   const bandState = log.band || null;
   const waitingMoney = Number(((bandState && bandState.support && bandState.support.pending) || {}).money || 0);
   const waitingCount = Number(((bandState && bandState.support && bandState.support.pending) || {}).count || 0);
-  ui.logMeta.textContent = `${dayName} · ${count(rows.length, 'client')} · ${count(totals.offersCount || 0, 'offer')} · total ${money(totals.total)} · custom ${money(totals.custom)}${
-    waitingCount > 0 ? ` · ${money(waitingMoney)} waiting on the team leader, not counted above` : ''
+  // Ali, Jan 2: the header repeated the four figures the cards under it already said, and
+  // the day picker said the count again. The header names the scope; the numbers live once.
+  ui.logMeta.textContent = `${dayName}${
+    waitingCount > 0 ? ` · ${money(waitingMoney)} waiting on the team leader, not counted below` : ''
   }`;
 
   ui.logRows.textContent = '';
   if (rows.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 13;
+    td.colSpan = 5;
     td.className = 'log-empty';
     // A day with nothing in it is not the same as an empty log, and the sentence has
     // to say which one he is looking at.
@@ -3511,9 +4411,14 @@ function renderLog() {
       [target.at ? clockTime(target.at) : '—', ''],
       [target.minutes == null ? '—' : formatMinutes(target.minutes), 'num']
     ];
-    cells.forEach(([text, cls]) => {
+    // Ali, Jan 2: twelve columns on a laptop screen said the same thing seven times. The row
+    // shows when, who, what he sold, the total and when it reached the goal; the phone, the
+    // split by pay day, the custom money and the gap to the goal open under the row on a click.
+    const DETAIL_COLUMNS = new Set([2, 4, 5, 6, 7, 9, 11]);
+    cells.forEach(([text, cls], index) => {
       const td = document.createElement('td');
       if (cls) td.className = cls;
+      if (DETAIL_COLUMNS.has(index)) td.classList.add('log-extra');
       if (cls === 'offers') {
         // One chip per offer, so the row reads as the offers it carries rather
         // than a comma-separated sentence. Support work is yellow, always.
@@ -3565,7 +4470,29 @@ function renderLog() {
       }
       tr.appendChild(td);
     });
+    // Counted by the sales tab, or not: the mark goes on the row he is reading, not
+    // on a screen he has to go and find. A row is one client with one or more offer
+    // lines, so a partly counted row says how much of it landed.
+    {
+      const lineIds = (Array.isArray(row.lines) ? row.lines : [])
+        .map((line) => (line && line.offerId ? `${row.id}:${line.offerId}` : '')).filter(Boolean);
+      const hit = lineIds.filter((id) => countedIds.has(id)).length;
+      if (hit) {
+        const nameCell = tr.querySelector('.name');
+        if (nameCell) {
+          const mark = document.createElement('span');
+          const all = hit === lineIds.length;
+          mark.className = `log-counted${all ? ' all' : ''}`;
+          mark.textContent = all ? 'counted' : `counted ${hit}/${lineIds.length}`;
+          mark.title = all
+            ? 'The sales tab has counted this line.'
+            : 'Part of this row is counted by the sales tab; the rest is still open.';
+          nameCell.appendChild(mark);
+        }
+      }
+    }
     const actions = document.createElement('td');
+    actions.className = 'log-extra';
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'btn log-edit';
@@ -3579,6 +4506,44 @@ function renderLog() {
     actions.append(edit, remove);
     tr.appendChild(actions);
     ui.logRows.appendChild(tr);
+
+    // The row that opens: everything the five columns left out, in the order the
+    // workbook has it, so a figure can still be checked against the sheet.
+    const detail = document.createElement('tr');
+    detail.className = 'log-detail hidden';
+    const dcell = document.createElement('td');
+    dcell.colSpan = 5;
+    const pairs = [
+      ['Phone', cells[2][0] || '—'],
+      ['Offers counted', cells[4][0]],
+      ['Same day', cells[5][0]],
+      ['Next day', cells[6][0]],
+      ['2+ days', cells[7][0]],
+      ['Custom', cells[9][0]],
+      ['To $50', cells[11][0]]
+    ];
+    pairs.forEach(([label, value]) => {
+      const span = document.createElement('span');
+      span.className = 'log-detail-pair';
+      const key = document.createElement('em');
+      key.textContent = label;
+      const val = document.createElement('b');
+      val.textContent = value;
+      span.append(key, val);
+      dcell.appendChild(span);
+    });
+    const detailActions = document.createElement('span');
+    detailActions.className = 'log-detail-actions';
+    detailActions.append(edit, remove);
+    dcell.appendChild(detailActions);
+    detail.appendChild(dcell);
+    ui.logRows.appendChild(detail);
+    tr.classList.add('log-row-openable');
+    tr.addEventListener('click', (event) => {
+      if (event.target && event.target.closest && event.target.closest('button')) return;
+      detail.classList.toggle('hidden');
+      tr.classList.toggle('is-open');
+    });
   });
   renderLog.knownIds = nextIds;
 }
@@ -3649,23 +4614,36 @@ function renderSettlement() {
     return;
   }
   if (when) when.textContent = settle.label || '';
+  closeDailyMapMenus();
   const rows = [
     ['Counted', (settle.counted || []).length],
     ['Pending', (settle.pending || []).length],
     ['Overdue', (settle.overdue || []).length],
-    ['Delay not understood', (settle.noDelay || []).length]
+    ['No delay', (settle.noDelay || []).length]
   ];
-  rows.forEach(([label, value]) => {
+  const anySettled = rows.some(([, value]) => value > 0);
+  if (!anySettled) {
+    // Four zeros in a row say nothing: one sentence says the same thing.
     const cell = document.createElement('div');
-    cell.className = 'settle-figure';
-    const name = document.createElement('span');
-    name.className = 'hint';
-    name.textContent = label;
+    cell.className = 'settle-figure settle-quiet';
     const figure = document.createElement('strong');
-    figure.textContent = String(value);
-    cell.append(name, figure);
+    figure.className = 'is-word';
+    figure.textContent = 'Nothing has settled on this day yet';
+    cell.append(figure);
     figures.appendChild(cell);
-  });
+  } else {
+    rows.forEach(([label, value]) => {
+      const cell = document.createElement('div');
+      cell.className = 'settle-figure';
+      const name = document.createElement('span');
+      name.className = 'hint';
+      name.textContent = label;
+      const figure = document.createElement('strong');
+      figure.textContent = String(value);
+      cell.append(name, figure);
+      figures.appendChild(cell);
+    });
+  }
   if (note) {
     if (!settle.read) {
       note.textContent = 'The sales tab has not been read on this machine yet, so nothing is settled and nothing is claimed.';
@@ -3673,9 +4651,58 @@ function renderSettlement() {
       note.textContent = 'No offers are loaded, so a sales line cannot be matched to one of his.';
     } else {
       const unmatched = (settle.unmatched || []).length;
-      note.textContent = `${settle.lines} line${settle.lines === 1 ? '' : 's'} in his block of the sales tab · ${unmatched} not one of his offers · an offer is only counted when the sheet carries it.`;
+      // A line the app could not place is not a line that is not his: the sheet
+      // credited it to his own block. What is missing is the name in the app's list.
+      // The sheet's own offers join the list, so an unplaced line is the rare case
+      // and the sentence only appears when there is one.
+      const unplaced = unmatched > 0 ? ` · ${unmatched} not in the app's offer list` : '';
+      note.textContent = `${settle.lines} line${settle.lines === 1 ? '' : 's'} in his block of the sales tab${unplaced} · an offer is only counted when the sheet carries it.`;
     }
   }
+}
+
+// The sheet's offer names and the app's own list never read the same, so the pairing is
+// his to make, one row at a time. One menu is open at a time and it lives on the page,
+// not inside the table, so the table's own clipping cannot cut it.
+function closeDailyMapMenus() {
+  document.querySelectorAll('.daily-map-menu').forEach((menu) => menu.remove());
+  document.querySelectorAll('.daily-map-btn[aria-expanded="true"]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+}
+
+function openDailyMapMenu(button, offers, current, onPick) {
+  const alreadyOpen = button.getAttribute('aria-expanded') === 'true';
+  closeDailyMapMenus();
+  if (alreadyOpen) return;
+  const menu = document.createElement('div');
+  menu.className = 'daily-map-menu';
+  menu.setAttribute('role', 'menu');
+  const item = (label, value) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'daily-map-item';
+    choice.setAttribute('role', 'menuitem');
+    if ((value || '') === (current || '')) choice.classList.add('is-current');
+    choice.textContent = label;
+    choice.addEventListener('click', (event) => {
+      event.stopPropagation();
+      closeDailyMapMenus();
+      onPick(value);
+    });
+    menu.append(choice);
+  };
+  item('not mapped', '');
+  offers.forEach((offer) => item(offer.name, offer.id));
+  document.body.append(menu);
+  const box = button.getBoundingClientRect();
+  const top = Math.min(box.bottom + 4, window.innerHeight - menu.offsetHeight - 8);
+  const left = Math.max(8, Math.min(box.left, window.innerWidth - menu.offsetWidth - 8));
+  menu.style.top = `${Math.max(8, top)}px`;
+  menu.style.left = `${left}px`;
+  button.setAttribute('aria-expanded', 'true');
+  setTimeout(() => {
+    document.addEventListener('click', closeDailyMapMenus, { once: true });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDailyMapMenus(); }, { once: true });
+  }, 0);
 }
 
 function renderDailyOffers() {
@@ -3717,6 +4744,7 @@ function renderDailyOffers() {
   }
 
   const picked = days.find((entry) => entry.day === (dailyPickedDay || (view && view.day))) || null;
+  const dailyHasLogged = Boolean(((picked && picked.logged) || []).length);
   const totals = (picked && picked.totals) || null;
   const readError = (view && view.readError) || '';
   const everRead = Boolean(view && view.everRead);
@@ -3744,6 +4772,9 @@ function renderDailyOffers() {
     }
   }
 
+  // The pairing column only exists when there is something to pair.
+  const creditedTable = ui.dailyCreditedBody.closest('table');
+  if (creditedTable) creditedTable.classList.toggle('daily-no-pair', !dailyHasLogged);
   if (ui.dailyCreditedNote) {
     ui.dailyCreditedNote.textContent = !confirmed || !creditedKnown
       ? ''
@@ -3761,7 +4792,9 @@ function renderDailyOffers() {
       (line) => line && line.state !== 'counted' && settledCounted.has(String(line.lineId || ''))
     ).length;
     const openNow = Math.max(0, ((totals && totals.openLines) || 0) - settledOpen);
-    ui.dailyLoggedNote.textContent = !confirmed
+    // With nothing logged the figure already says so; "0 lines · 0 still open"
+    // under it is the same nothing twice.
+    ui.dailyLoggedNote.textContent = !confirmed || !lines
       ? ''
       : `${lines} line${lines === 1 ? '' : 's'} · ${openNow} still open${laterBits.length ? ` · ${laterBits.join(' · ')}` : ''}`;
   }
@@ -3802,9 +4835,14 @@ function renderDailyOffers() {
     title.textContent = row.name || row.key;
     name.append(title);
     if (row.delayLabel) name.append(dailyChip(row.delayLabel, 'delay'));
-    const note = document.createElement('small');
-    note.textContent = row.state === 'matched' ? row.basis : row.why || '';
-    name.append(note);
+    // The "Where it stands" column already says an offer is unlinked; repeating the same
+    // sentence under every name was four lines saying one thing. The note now carries only
+    // what the column cannot: why a row matched.
+    if (row.state === 'matched' && row.basis) {
+      const note = document.createElement('small');
+      note.textContent = row.basis;
+      name.append(note);
+    }
 
     const sales = document.createElement('td');
     sales.className = 'num';
@@ -3817,37 +4855,61 @@ function renderDailyOffers() {
     const status = document.createElement('td');
     if (row.state === 'matched') status.append(dailyChip('matched', 'ok'));
     else if (row.state === 'unmatched') status.append(dailyChip('not matched', 'warn'));
-    else status.append(dailyChip('no app offer', 'off'));
+    else status.append(dailyChip('not mapped', 'off'));
 
     const linkCell = document.createElement('td');
     linkCell.className = 'daily-link';
-    const linkedOffer = offers.find((offer) => offer.id === row.offerId) || null;
-    if (linkedOffer && row.state !== 'unlinked') {
-      linkCell.textContent = linkedOffer.name;
+    // An offer that came from the sheet is the row itself, not a pairing: showing it
+    // here would print the same name twice, side by side.
+    const linkedOffer = offers.find((offer) => offer.id === row.offerId && !offer.fromSheet) || null;
+    if (!dailyHasLogged) {
+      // Nothing is logged for this day, so there is no pair to make and no control
+      // to offer: the column steps aside.
+      linkCell.classList.add('hidden');
+    } else if (linkedOffer && row.state !== 'unlinked' && !links[row.key]) {
+      // The sheet and the app agree on this one by themselves: it says which, and
+      // there is nothing left to choose.
+      linkCell.append(document.createTextNode(linkedOffer.name));
+      const agreed = document.createElement('span');
+      agreed.className = 'daily-map-tick';
+      agreed.textContent = '\u2713';
+      linkCell.append(agreed);
     } else {
       // The sheet's offers and the app's list are two different lists. When the app
       // has no line with this name, he says once which offer it is; from then on the
       // pair is compared on count and money like any other.
-      const select = document.createElement('select');
-      select.className = 'daily-link-select';
-      select.setAttribute('aria-label', 'Which app offer this is');
-      const none = document.createElement('option');
-      none.value = '';
-      none.textContent = 'not in my list';
-      select.append(none);
-      offers.forEach((offer) => {
-        const option = document.createElement('option');
-        option.value = offer.id;
-        option.textContent = offer.name;
-        select.append(option);
+      const picker = document.createElement('button');
+      picker.type = 'button';
+      picker.className = 'daily-map-btn';
+      picker.setAttribute('aria-haspopup', 'true');
+      picker.setAttribute('aria-expanded', 'false');
+      picker.setAttribute('aria-label', 'Which app offer this is');
+      const paintPicker = (offerId) => {
+        picker.textContent = '';
+        const chosen = offerId ? offers.find((offer) => offer.id === offerId) : null;
+        if (chosen) {
+          picker.append(document.createTextNode(chosen.name));
+          const tick = document.createElement('span');
+          tick.className = 'daily-map-tick';
+          tick.textContent = '\u2713';
+          picker.append(tick);
+          picker.classList.add('is-mapped');
+        } else {
+          picker.append(document.createTextNode('map\u2026'));
+          picker.classList.remove('is-mapped');
+        }
+      };
+      paintPicker(links[row.key] || '');
+      picker.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openDailyMapMenu(picker, offers, links[row.key] || '', (picked) => {
+          if (picked) links[row.key] = picked;
+          else delete links[row.key];
+          saveLinks();
+          paintPicker(picked);
+        });
       });
-      select.value = links[row.key] || '';
-      select.addEventListener('change', () => {
-        if (select.value) links[row.key] = select.value;
-        else delete links[row.key];
-        saveLinks();
-      });
-      linkCell.append(select);
+      linkCell.append(picker);
     }
 
     tr.append(name, sales, moneyCell, status, linkCell);
@@ -3919,207 +4981,12 @@ function renderDailyOffers() {
       }
       ui.dailyLoggedEmpty.textContent = text;
       ui.dailyLoggedEmpty.classList.toggle('hidden', !text);
+      // With no rows the table is an empty box taking half the screen: the one
+      // sentence that says so is the whole section.
+      const box = ui.dailyLoggedBody.closest('.table-scroll');
+      if (box) box.classList.toggle('hidden', !ui.dailyLoggedBody.children.length);
     }
   }
-}
-
-/* ------------------------------------------------------------------- chat */
-
-// The chat with Nagham, inside Settings and on his account only. Silent by design:
-// nothing here raises a notification or a sound, and the only thing outside the
-// card is the small count beside the Settings name, which clears when he opens it.
-let chatReading = false;
-let chatClearArmed = false;
-
-function chatClock(value) {
-  if (!value) return '';
-  try {
-    return window.taskSupport.formatClock(value) || '';
-  } catch {
-    return '';
-  }
-}
-
-function chatStatusWord(message) {
-  if (message.from !== 'user') return '';
-  if (message.status === 'failed') return 'not sent';
-  if (message.status === 'sending') return 'sending';
-  return 'sent';
-}
-
-let chatWasVisible = false;
-
-function renderChat() {
-  const data = (state && state.chat) || null;
-  if (!ui.chatCard) return;
-  const visible = Boolean(data && data.visible);
-  ui.chatCard.classList.toggle('hidden', !visible);
-  const becameVisible = visible && !chatWasVisible;
-  chatWasVisible = visible;
-  const unread = Number((data && data.unread) || 0);
-
-  // The count beside Settings. It is inside the app, not a Windows notification,
-  // and it is the only thing that says a reply came.
-  if (ui.chatDot) {
-    ui.chatDot.textContent = unread > 9 ? '9+' : String(unread || '');
-    ui.chatDot.classList.toggle('hidden', !visible || !unread);
-    ui.chatDot.setAttribute('aria-label', unread ? `${unread} unread from Nagham` : 'no unread chat');
-  }
-  if (!visible) return;
-
-  if (ui.chatMeta) {
-    const last = chatClock(data.lastReplyAt);
-    const bits = [data.sample ? 'sample mailbox' : 'your mailbox'];
-    if (last) bits.push(`last reply ${last}`);
-    ui.chatMeta.textContent = bits.join(' · ');
-  }
-  if (ui.chatUnread) {
-    ui.chatUnread.textContent = unread ? `${unread} new` : '';
-    ui.chatUnread.classList.toggle('hidden', !unread);
-  }
-  if (ui.chatNote) {
-    // A mailbox that could not be reached says so, in the same line that says which
-    // mailbox this is: the screen never leaves a failure to be guessed at. A send
-    // that failed keeps its own reason here until something goes through.
-    let note = '';
-    if (data.sendError) note = `The message did not send: ${data.sendError}`;
-    else if (data.error) note = `The mailbox could not be reached: ${data.error}`;
-    else if (data.sample) note = 'Sample mailbox: these messages stay on this machine and nothing leaves it. The real one is not connected yet.';
-    ui.chatNote.textContent = note;
-    ui.chatNote.classList.toggle('hidden', !note);
-  }
-  if (ui.chatDiag) {
-    // The line that answers "why": which mailbox, which account it is signed in as,
-    // which number, and whether that number is linked to the account yet.
-    const d = data.diagnostics || null;
-    let diag = '';
-    if (d) {
-      const bits = [`Mailbox: ${d.mode}`];
-      bits.push(d.email ? `account ${d.email}` : 'no account signed in');
-      if (d.uid) bits.push(`id ${d.uid}`);
-      if (d.number) bits.push(`number ${d.number}`);
-      bits.push(d.bound ? 'linked to this account' : 'not linked to this account yet');
-      diag = bits.join(' · ');
-    }
-    ui.chatDiag.textContent = diag;
-    ui.chatDiag.classList.toggle('hidden', !diag);
-  }
-
-  const messages = (data.messages || []).slice();
-  // The newest message of his that the other side has read: that one bubble carries
-  // the word, instead of repeating it under every line.
-  let lastSeen = '';
-  messages.forEach((message) => {
-    if (message.from === 'user' && message.seen) lastSeen = message.clientId || message.id || '';
-  });
-  if (ui.chatLog) {
-    const atBottom = ui.chatLog.scrollHeight - ui.chatLog.scrollTop - ui.chatLog.clientHeight < 40;
-    ui.chatLog.textContent = '';
-    messages.forEach((message) => {
-      const row = document.createElement('div');
-      row.className = `chat-msg ${message.from === 'user' ? 'mine' : 'theirs'}`;
-      const bubble = document.createElement('div');
-      bubble.className = 'chat-bubble';
-      if (message.image && message.image.path) {
-        // The picture comes from the mailbox, not from this machine, so it is asked
-        // for once and then shown. A picture that is gone says it is gone instead of
-        // leaving an empty frame.
-        const frame = document.createElement('div');
-        frame.className = 'chat-image-frame';
-        const note = document.createElement('p');
-        note.className = 'chat-image-note';
-        note.textContent = 'Picture';
-        frame.append(note);
-        if (api && api.chatPicture) {
-          api.chatPicture({ path: message.image.path, contentType: message.image.contentType })
-            .then((answer) => {
-              if (answer && answer.url) {
-                const img = document.createElement('img');
-                img.className = 'chat-image';
-                img.src = answer.url;
-                img.alt = 'Picture sent in the chat';
-                note.remove();
-                frame.append(img);
-              } else {
-                note.textContent = answer && answer.error ? `The picture was removed: ${answer.error}` : 'The picture was removed.';
-              }
-            })
-            .catch(() => {
-              note.textContent = 'The picture could not be shown.';
-            });
-        }
-        bubble.append(frame);
-      }
-      const text = document.createElement('p');
-      text.className = 'chat-text';
-      text.textContent = message.text;
-      const foot = document.createElement('span');
-      foot.className = 'chat-foot';
-      const when = chatClock(message.at);
-      const status = chatStatusWord(message);
-      const seen = message.from === 'user' && message.seen && (message.clientId || message.id || '') === lastSeen;
-      foot.textContent = [when, status].filter(Boolean).join(' · ');
-      if (seen) {
-        const tick = document.createElement('span');
-        tick.className = 'chat-seen';
-        tick.textContent = ' · seen by Nagham';
-        foot.append(tick);
-      }
-      if (message.status === 'failed') {
-        const retry = document.createElement('button');
-        retry.type = 'button';
-        retry.className = 'chat-retry';
-        retry.textContent = 'Send again';
-        retry.addEventListener('click', () => {
-          if (api && api.chatRetry) api.chatRetry({ clientId: message.clientId }).catch(() => {});
-        });
-        foot.append(' · ', retry);
-      }
-      if (message.text) bubble.append(text);
-      bubble.append(foot);
-      if (message.status === 'failed' && message.error) {
-        const why = document.createElement('p');
-        why.className = 'chat-fail-reason';
-        why.textContent = message.error;
-        bubble.append(why);
-      }
-      row.append(bubble);
-      ui.chatLog.append(row);
-    });
-    if (atBottom || !chatWasVisible) ui.chatLog.scrollTop = ui.chatLog.scrollHeight;
-  }
-  if (becameVisible && ui.chatLog) ui.chatLog.scrollTop = ui.chatLog.scrollHeight;
-  if (ui.chatEmpty) {
-    // An empty box only says "nothing here yet" when the mailbox actually answered.
-    // After a failed read the box says it could not be read, not that it is empty.
-    ui.chatEmpty.textContent = data.error
-      ? 'The mailbox could not be reached, so there is nothing to show yet.'
-      : 'Nothing here yet. Write something and it goes to Nagham.';
-    ui.chatEmpty.classList.toggle('hidden', messages.length > 0);
-  }
-
-  // He is looking at it: the count goes away.
-  if (currentView === 'settings' && unread > 0 && !chatReading && api && api.chatRead) {
-    chatReading = true;
-    api.chatRead().catch(() => {}).finally(() => { chatReading = false; });
-  }
-}
-
-async function sendChat() {
-  if (!ui.chatText || !api || !api.chatSend) return;
-  const text = ui.chatText.value;
-  if (!String(text || '').trim()) return;
-  ui.chatSend.disabled = true;
-  const result = await api.chatSend({ text }).catch((error) => ({ sent: false, error: String((error && error.message) || error) }));
-  ui.chatSend.disabled = false;
-  if (result && result.sent) {
-    ui.chatText.value = '';
-    if (ui.chatNote) ui.chatNote.textContent = '';
-  } else if (ui.chatNote) {
-    ui.chatNote.textContent = (result && result.error) || 'That did not send.';
-    ui.chatNote.classList.remove('hidden');
-  }
-  ui.chatText.focus();
 }
 
 function renderBand() {
@@ -4152,6 +5019,18 @@ function renderBand() {
   put(ui.bandLaterMoney, ui.bandLaterCount, bandState && bandState.afterTomorrow, '0 offers');
   put(ui.bandCustomMoney, ui.bandCustomCount, bandState && bandState.custom, 'no entries', 'entry');
 
+  // The three buckets that are not today's money sit on one quiet line under the figure, so
+  // the tab has one hero instead of four cards of equal size, three of them zeros. Ali, Jan 2.
+  const restLine = document.getElementById('band-rest');
+  if (restLine) {
+    const parts = [
+      ['tomorrow', bandState && bandState.tomorrow],
+      ['after tomorrow', bandState && bandState.afterTomorrow],
+      ['custom', bandState && bandState.custom]
+    ].map(([word, cell]) => `${word} ${cash(Number((cell && cell.money) || 0))}`);
+    restLine.textContent = parts.join('  ·  ');
+  }
+
   const support = (bandState && bandState.support) || { pending: {}, confirmed: {} };
   const pending = support.pending || { count: 0, money: 0 };
   const confirmed = support.confirmed || { count: 0, money: 0 };
@@ -4176,7 +5055,6 @@ function renderBand() {
     : '';
   ui.bandNote.classList.toggle('hidden', lost === 0);
 }
-
 
 /* ---------------------------------------------------------------- session */
 
@@ -4266,7 +5144,13 @@ function renderAuthGate() {
   // In the browser build the sheet is read as the public CSV, so there is no Google
   // account to sign in with and the door would only stand in the way. The desktop
   // build is untouched: the flag exists only in the page.
-  const open = !session.signedIn && !trial && !window.__TS_WEB;
+  //
+  // And a door in front of numbers that were already read is a contradiction: Ali's
+  // rule (2 January) is that what was read is shown. The door stands only when the
+  // read itself failed, and then it says which read and why.
+  const readError = String((state && state.error) || '');
+  const readOk = Array.isArray(state && state.agents) && state.agents.length > 0 && !readError;
+  const open = !session.signedIn && !trial && !window.__TS_WEB && !readOk;
 
   const wasOpen = !gate.classList.contains('hidden');
   gate.classList.toggle('hidden', !open);
@@ -4281,7 +5165,9 @@ function renderAuthGate() {
   if (el('auth-copy')) {
     el('auth-copy').textContent = session.waitingForBrowser
       ? 'Approve the sign-in in the browser that just opened, then come back to this window.'
-      : 'Use the Google account your team leader gave access to the Tanis sheet.';
+      : readError
+        ? `This sheet needs an account before it can be read: ${readError}`
+        : 'Use the Google account your team leader gave access to the Tanis sheet.';
   }
   if (el('auth-error')) {
     el('auth-error').classList.toggle('hidden', !authError);
@@ -4379,63 +5265,112 @@ function renderGoogleSetup() {
  */
 function renderAchievements() {
   const list = state.achievements || [];
-  ui.achievementsGrid.textContent = '';
-  const earned = list.filter((entry) => entry.unlocked).length;
-  // The head figure carries "3 of 8 earned", so the line beside the title says the
-  // half the figure does not: how many are still to go.
-  ui.achievementsMeta.textContent = list.length
-    ? `${list.length - earned} still locked`
-    : 'Nothing yet.';
-  // The head figure is the count that matters on this tab. An empty book says so in
-  // words rather than showing a zero it has not earned.
-  if (el('ach-earned')) {
-    el('ach-earned').textContent = list.length ? String(earned) : 'none yet';
-    el('ach-earned').classList.toggle('is-word', !list.length);
-  }
-  if (el('ach-fig-label')) {
-    el('ach-fig-label').textContent = list.length ? `of ${list.length} earned` : 'earned';
-  }
+  const grid = ui.achievementsGrid;
+  const earnedRow = document.getElementById('ach-earned-row');
+  grid.textContent = '';
+  if (earnedRow) earnedRow.textContent = '';
 
-  list.forEach((entry) => {
+  const earned = list.filter((entry) => entry.unlocked);
+  const locked = list.filter((entry) => !entry.unlocked);
+
+  // The head is the count, and the line under it says the half the count does not.
+  ui.achievementsMeta.textContent = list.length
+    ? `${locked.length} still locked`
+    : 'Nothing yet.';
+  const figure = el('ach-earned');
+  if (figure) {
+    figure.textContent = list.length ? String(earned.length) : 'none yet';
+    figure.classList.toggle('is-word', !list.length);
+  }
+  const figLabel = el('ach-fig-label');
+  if (figLabel) figLabel.textContent = list.length ? `of ${list.length} earned` : 'earned';
+
+  // Earned: a thin badge, no bar. It is finished, so a bar would measure nothing.
+  earned.forEach((entry) => {
+    const badge = document.createElement('span');
+    badge.className = 'ach-badge';
+    badge.dataset.achievement = entry.id;
+    const star = document.createElement('span');
+    star.className = 'ach-badge-star';
+    star.textContent = '\u2605';
+    const name = document.createElement('b');
+    name.textContent = entry.name;
+    const when = entry.earnedAt
+      ? new Date(entry.earnedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+      : '';
+    badge.append(star, name);
+    if (when) {
+      const date = document.createElement('span');
+      date.className = 'ach-badge-date';
+      date.textContent = when;
+      badge.append(date);
+    }
+    if (earnedRow) earnedRow.append(badge);
+  });
+
+  // Locked: the nearest to opening comes first, because that is the one that can
+  // move tonight. Ties keep the book's own order.
+  const ordered = locked
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => {
+      const ra = a.entry.target ? Math.min(1, (Number(a.entry.progress) || 0) / Number(a.entry.target)) : 0;
+      const rb = b.entry.target ? Math.min(1, (Number(b.entry.progress) || 0) / Number(b.entry.target)) : 0;
+      if (rb !== ra) return rb - ra;
+      return a.index - b.index;
+    })
+    .map((item) => item.entry);
+
+  ordered.forEach((entry) => {
     const card = document.createElement('article');
-    card.className = `achievement${entry.unlocked ? ' earned' : ' locked'}`;
+    card.className = 'achievement locked';
     card.dataset.achievement = entry.id;
 
     const icon = document.createElement('span');
     icon.className = 'achievement-icon';
-    icon.textContent = entry.unlocked ? '★' : '·';
+    icon.textContent = '\u2606';
 
     const head = document.createElement('div');
     head.className = 'achievement-head';
     const name = document.createElement('b');
     name.textContent = entry.name;
     head.append(name);
-    if (entry.unlocked) {
-      const stamp = document.createElement('span');
-      stamp.className = 'achievement-stamp';
-      stamp.textContent = 'Earned';
-      head.append(stamp);
-    }
 
-    const rule = document.createElement('p');
-    rule.className = 'achievement-rule';
-    rule.textContent = entry.rule;
+    const target = Number(entry.target) || 0;
+    const done = Math.min(Number(entry.progress) || 0, target);
+    const left = Math.max(0, target - done);
 
+    // A bar that has not moved reads as a rendering fault, not as zero. A card that
+    // has not started says the condition in words and carries no bar at all.
     const track = document.createElement('div');
     track.className = 'achievement-track';
     const fill = document.createElement('div');
     fill.className = 'achievement-fill';
-    const ratio = entry.target ? Math.min(1, Number(entry.progress) / Number(entry.target)) : 0;
+    const ratio = target ? Math.min(1, done / target) : 0;
     fill.style.width = `${Math.round(ratio * 100)}%`;
     track.append(fill);
 
-    const progress = document.createElement('p');
-    progress.className = 'achievement-progress';
-    const when = entry.earnedAt ? new Date(entry.earnedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
-    progress.textContent = `${Math.min(Number(entry.progress) || 0, entry.target)} of ${entry.target}${when ? ` · ${when}` : ''}`;
-
-    card.append(icon, head, rule, track, progress);
-    ui.achievementsGrid.append(card);
+    const foot = document.createElement('p');
+    foot.className = 'achievement-progress';
+    const count = document.createElement('span');
+    count.className = 'ach-count';
+    const togo = document.createElement('span');
+    togo.className = 'ach-togo';
+    if (done > 0) {
+      count.textContent = `${done} of ${target}`;
+      togo.textContent = `${left} to go`;
+      const rule = document.createElement('p');
+      rule.className = 'achievement-rule';
+      rule.textContent = entry.rule;
+      card.append(icon, head, rule, track, foot);
+    } else {
+      // "0 of 1" on its own says nothing about what would open it, so a card that has
+      // not started says the condition in words instead of the count.
+      count.textContent = 'not started';
+      togo.textContent = entry.rule;
+      card.append(icon, head, foot);
+    }
+    foot.append(count, togo);
+    grid.append(card);
   });
 
   const unseen = Boolean(state.achievementsUnseen) && !newAchievementsSeen;
@@ -4547,36 +5482,13 @@ function campaignLabel(campaign) {
  * this card never reads that column.
  */
 function renderMonth() {
-  const month = (state && state.month) || null;
-  const figures = document.getElementById('month-figures');
-  const when = document.getElementById('month-when');
+  // The month this app counted is a footnote on the Ledger, not a second set of
+  // figures beside the cycle total: one screen answers one question.
+  // The month's sentence is printed once, in the footer (#own-diagnostic). The
+  // Ledger page printed the same words again a few pixels above it, so one screen
+  // carried the same sentence twice: the page line stays empty and the footer keeps it.
   const note = document.getElementById('month-note');
-  if (!figures) return;
-  figures.textContent = '';
-  if (!month) {
-    if (when) when.textContent = '';
-    if (note) note.textContent = 'The month is counted after the first read of the sheet.';
-    return;
-  }
-  if (when) when.textContent = month.month || '';
-  if (note) note.textContent = month.note || '';
-  const rows = [
-    ['Revenue', money(month.revenue)],
-    ['Profit', money(month.profit)],
-    ['Days counted', String(month.days)],
-    ['Sales', String(month.sales)]
-  ];
-  rows.forEach(([label, value]) => {
-    const cell = document.createElement('div');
-    cell.className = 'month-figure';
-    const name = document.createElement('span');
-    name.className = 'hint';
-    name.textContent = label;
-    const figure = document.createElement('strong');
-    figure.textContent = value;
-    cell.append(name, figure);
-    figures.appendChild(cell);
-  });
+  if (note) note.textContent = '';
 }
 
 function renderLedger() {
@@ -4589,7 +5501,10 @@ function renderLedger() {
   // The campaigns that are actually in the ledger, plus the company-wide list.
   // Nothing is invented and no campaign number is assumed.
   const wanted = String((state.settings && state.settings.ledgerCampaign) || '');
-  const chosen = boards.find((entry) => String(entry.campaign) === wanted) || null;
+  const picked = boards.find((entry) => String(entry.campaign) === wanted) || null;
+  // With a single campaign in the ledger there is nothing to choose between, so its
+  // own ranking is the screen.
+  const chosen = picked || (boards.length === 1 ? boards[0] : null);
   if (ui.ledgerSelect) {
     ui.ledgerSelect.textContent = '';
     const all = document.createElement('option');
@@ -4613,10 +5528,6 @@ function renderLedger() {
   const leadPeople = chosen
     ? chosen.rows.length
     : new Set(leadRows.map((item) => String(item.id))).size;
-  if (el('ledger-people')) el('ledger-people').textContent = String(leadPeople);
-  if (el('ledger-set')) {
-    el('ledger-set').textContent = chosen ? `campaign ${chosen.campaign}` : 'all campaigns';
-  }
   if (el('ledger-fig-label')) {
     el('ledger-fig-label').textContent = chosen
       ? `${campaignLabel(chosen.campaign)} · net profit this cycle`
@@ -4680,9 +5591,7 @@ function renderLedger() {
     // The campaign number is already in the rank column and the meta line, so no chip here.
     const name = document.createElement('b');
     name.textContent = item.name || item.id;
-    const meta = document.createElement('small');
-    meta.textContent = `#${item.id}${item.campaign && !campaign ? ` · campaign ${item.campaign}` : ''}`;
-    who.append(name, meta);
+    who.append(name);
     const amount = document.createElement('span');
     amount.className = 'ledger-amount';
     // Net profit, the same figure the board ranks by. Revenue is what came in;
@@ -4718,16 +5627,69 @@ function renderLedger() {
     return;
   }
 
-  if (board.ownCampaign && board.ownCampaign.rows.length) {
-    const ownSection = section(
-      `Campaign ${board.ownCampaign.campaign} · top three · net profit`,
-      `${board.ownCampaign.members} tracked${board.ownCampaign.partial ? ` · since ${cycle.since || 'today'}` : ''}`
-    );
-    board.ownCampaign.rows.forEach((item) => ownSection.append(row(item, { medal: item.rank, own: item.isOwn })));
-    ui.ledgerBody.append(ownSection);
+  // All campaigns: the source of the figure above, one line a campaign with what it
+  // made this cycle. The same people are not ranked a second time under a second
+  // title, and a person's own campaign is not a section of its own here.
+  if (boards.length > 1) {
+    const list = section('Campaigns this cycle', 'ordered by net profit');
+    const sums = boards
+      .map((entry) => ({
+        campaign: entry.campaign,
+        members: entry.rows.length,
+        total: entry.rows.reduce((sum, item) => sum + (Number(item.profit) || 0), 0)
+      }))
+      .sort((a, b) => b.total - a.total);
+    // A campaign that has made nothing yet is one fact, not a row: the list carries
+    // the campaigns that carry a figure, and the rest are counted under it once.
+    const earning = sums.filter((entry) => Math.round(entry.total * 100) !== 0);
+    const silent = sums.filter((entry) => Math.round(entry.total * 100) === 0);
+    earning
+      .forEach((entry, index) => {
+        const line = document.createElement('div');
+        line.className = 'ledger-row';
+        const rank = document.createElement('span');
+        rank.className = 'ledger-rank';
+        rank.textContent = String(index + 1);
+        const who = document.createElement('span');
+        who.className = 'ledger-who';
+        const name = document.createElement('b');
+        name.textContent = campaignLabel(entry.campaign);
+        const meta = document.createElement('small');
+        meta.textContent = `${entry.members} ${entry.members === 1 ? 'agent' : 'agents'}`;
+        who.append(name, meta);
+        const amount = document.createElement('span');
+        amount.className = 'ledger-amount';
+        amount.textContent = `${entry.total >= 0 ? '+' : '\u2212'}${money(Math.abs(entry.total))}`;
+        line.append(rank, who, amount);
+        list.append(line);
+      });
+    // The campaigns that carry no figure are still campaigns: they get their own
+    // quiet rows, so the page says what the ledger holds instead of one line and a
+    // screen of empty space. No column of +$0.00: the amount says what it is.
+    silent.forEach((entry) => {
+      const line = document.createElement('div');
+      line.className = 'ledger-row quiet';
+      const rank = document.createElement('span');
+      rank.className = 'ledger-rank';
+      rank.textContent = '';
+      const who = document.createElement('span');
+      who.className = 'ledger-who';
+      const name = document.createElement('b');
+      name.textContent = campaignLabel(entry.campaign);
+      const meta = document.createElement('small');
+      meta.textContent = `${entry.members} ${entry.members === 1 ? 'agent' : 'agents'}`;
+      who.append(name, meta);
+      const amount = document.createElement('span');
+      amount.className = 'ledger-amount quiet';
+      amount.textContent = 'no profit yet';
+      line.append(rank, who, amount);
+      list.append(line);
+    });
+    ui.ledgerBody.append(list);
+    return;
   }
 
-  const campaigns = section('Top of every campaign', 'ordered by person · net profit');
+  const campaigns = section('Top of every campaign', 'ordered by person \u00b7 net profit');
   if (!(board.campaigns || []).length) {
     const empty = document.createElement('p');
     empty.className = 'hint';
@@ -4735,12 +5697,7 @@ function renderLedger() {
     campaigns.append(empty);
   } else {
     board.campaigns.forEach((entry) => {
-      campaigns.append(
-        row(entry.leader, {
-          campaign: entry.campaign,
-          own: String(entry.leader.campaign) === String(board.ownCampaign && board.ownCampaign.campaign)
-        })
-      );
+      campaigns.append(row(entry.leader, { campaign: entry.campaign }));
     });
   }
   ui.ledgerBody.append(campaigns);
@@ -4751,32 +5708,6 @@ ui.ledgerSelect?.addEventListener('change', () => {
   state.settings = { ...(state.settings || {}), ledgerCampaign: value };
   renderLedger();
   saveSettings({ ledgerCampaign: value }).catch(() => {});
-});
-
-ui.chatSend?.addEventListener('click', sendChat);
-
-ui.chatText?.addEventListener('keydown', (event) => {
-  // Enter sends, Shift+Enter is a new line: a chat box that swallows Enter is not
-  // a chat box.
-  if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault();
-    sendChat();
-  }
-});
-ui.chatClear?.addEventListener('click', () => {
-  // Clearing is local only, but it is still two presses: the first one asks.
-  if (!chatClearArmed) {
-    chatClearArmed = true;
-    ui.chatClear.textContent = 'Clear it?';
-    setTimeout(() => {
-      chatClearArmed = false;
-      if (ui.chatClear) ui.chatClear.textContent = 'Clear on this machine';
-    }, 4000);
-    return;
-  }
-  chatClearArmed = false;
-  ui.chatClear.textContent = 'Clear on this machine';
-  if (api && api.chatClear) api.chatClear().catch(() => {});
 });
 
 // The Floor's order. A saved choice has to redraw the table and survive a restart,
@@ -4795,7 +5726,6 @@ ui.floorSortSheet?.addEventListener('click', () => setFloorSort('sheet'));
 ui.dailyDay?.addEventListener('change', () => {
   dailyPickedDay = ui.dailyDay.value || '';
   renderDailyOffers();
-  renderChat();
 });
 
 /* ---------------------------------------------------------------- floor */
@@ -4832,13 +5762,150 @@ function renderRadar() {
       // or stopped. A dash is not a figure: the note under the strip says what
       // the radar is waiting for.
     } else {
-      figure('moving', view.moving == null ? 'unknown' : String(view.moving));
-      figure('stopped', view.stopped == null ? 'unknown' : String(view.stopped));
+      // A figure the read could not produce is not a figure. Printing "unknown"
+      // twice, in the largest type on the screen, says less than the sentence
+      // underneath it: the strip keeps what it knows and the note says the rest.
+      if (view.moving != null) figure('moving', String(view.moving), 'moving');
+      if (view.stopped != null) figure('stopped', String(view.stopped), view.stopped ? 'stopped' : '');
     }
   }
 
   ui.radarNote.textContent = view.note || '';
+  // The sentence that used to sit on the screen now lives on the line itself, so the
+  // card reads as figures and one short note.
+  ui.radarNote.title = view.state === 'ok'
+    ? 'Stopped means the sheet\u2019s numbers have not changed in a full update. A guess from the sheet, not a logout.'
+    : '';
   ui.radarNote.className = `radar-note${view.state === 'paused' ? ' paused' : ''}${view.state === 'first' ? ' first' : ''}`;
+}
+
+// What the mark beside a name says: moving, stopped, or off shift. One place, so the
+// row mark, the podium card and the legend can never tell three different stories.
+function radarStateOf(agent, mark) {
+  const offShift = agent.onShift === false;
+  const stopped = Boolean(mark && mark.stopped);
+  const age = mark && mark.minutesSince != null ? readAgo(mark.minutesSince) : '';
+  if (offShift) {
+    return { kind: 'off', word: 'off shift', title: 'Off shift on the sheet: they are not expected to log in.' };
+  }
+  if (stopped && mark.seenMove && mark.lastMovedAt) {
+    return {
+      kind: 'stopped',
+      word: age ? `stopped ${age}` : 'stopped',
+      title: `Numbers have not changed since ${clockTime(mark.lastMovedAt)}${age ? ` (${age} ago)` : ''}. A guess from the sheet, not a logout.`
+    };
+  }
+  if (stopped && mark.firstSeenAt) {
+    return {
+      kind: 'stopped',
+      word: age ? `stopped ${age}` : 'stopped',
+      title: `No change since the app first read the sheet at ${clockTime(mark.firstSeenAt)}${age ? ` (${age} ago)` : ''}. A guess from the sheet, not a logout.`
+    };
+  }
+  if (stopped) {
+    return { kind: 'stopped', word: 'stopped', title: 'Numbers unchanged on the sheet. A guess from the sheet, not a logout.' };
+  }
+  return { kind: 'moving', word: 'moving', title: 'Numbers moved on the last read.' };
+}
+
+// "663 min" is not a number anyone reads at a glance; "11h" is.
+function readAgo(minutes) {
+  const total = Math.max(0, Math.round(Number(minutes) || 0));
+  if (total < 60) return `${total} min`;
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours < 24) return rest >= 5 ? `${hours}h ${rest}m` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  const left = hours % 24;
+  return left >= 1 ? `${days}d ${left}h` : `${days}d`;
+}
+
+const FLOOR_STATES = [['moving', 'moving'], ['stopped', 'stopped'], ['off', 'off shift']];
+
+// The header says once what the mark means, in the same shape the rows use.
+function renderFloorLegend(variant) {
+  if (!ui.floorLegend) return;
+  ui.floorLegend.textContent = '';
+  FLOOR_STATES.forEach(([kind, word], index) => {
+    if (index) {
+      const sep = document.createElement('span');
+      sep.className = 'floor-legend-sep';
+      sep.textContent = '\u00b7';
+      ui.floorLegend.appendChild(sep);
+    }
+    const item = document.createElement('span');
+    item.className = 'floor-legend-item';
+    const mark = document.createElement('span');
+    mark.className = variant === 'b' ? `state-edge ${kind}` : `radar-dot ${kind}`;
+    item.appendChild(mark);
+    const label = document.createElement('span');
+    label.textContent = word;
+    item.appendChild(label);
+    ui.floorLegend.appendChild(item);
+  });
+  ui.floorLegend.title = variant === 'b'
+    ? 'The colour on the left of a row: green numbers moving, grey numbers stopped, amber off shift.'
+    : 'The dot beside a name: green numbers moving, grey numbers stopped, amber off shift.';
+}
+
+// Variant B: the first three are the screen, not three rows in a list.
+function renderPodium(rows, placeById, variant, radarRows) {
+  if (!ui.podiumCard) return;
+  const on = variant === 'b';
+  ui.podiumCard.classList.toggle('hidden', !on);
+  if (!ui.podiumCards) return;
+  ui.podiumCards.textContent = '';
+  if (!on) return;
+  const top = rows.reduce((max, agent) => Math.max(max, Number(agent.profit) || 0), 0);
+  const ownId = String(state.settings.ownAgentId || '');
+  const words = ['1st', '2nd', '3rd'];
+  rows.forEach((agent, index) => {
+    const card = document.createElement('div');
+    card.className = `podium-card p${index + 1}${podiumSpoke ? '' : ' podium-in'}`;
+    const place = document.createElement('div');
+    place.className = 'pc-place';
+    place.textContent = words[index] || `${index + 1}th`;
+    card.appendChild(place);
+
+    const name = document.createElement('div');
+    name.className = 'pc-name';
+    name.textContent = agent.name || '';
+    if (ownId !== '' && String(agent.id) === ownId) {
+      const you = document.createElement('span');
+      you.className = 'you-chip';
+      you.textContent = 'You';
+      name.appendChild(you);
+    }
+    card.appendChild(name);
+
+    const profit = document.createElement('div');
+    const value = Number(agent.profit) || 0;
+    profit.className = `pc-profit num ${value < 0 ? 'neg' : value > 0 ? 'pos' : ''}`;
+    profit.textContent = money(value);
+    card.appendChild(profit);
+
+    const track = document.createElement('div');
+    track.className = `pc-track${value < 0 ? ' neg' : ''}`;
+    const fill = document.createElement('i');
+    fill.style.width = top > 0 ? `${Math.max(0, Math.min(100, (value / top) * 100)).toFixed(1)}%` : '0%';
+    track.appendChild(fill);
+    card.appendChild(track);
+
+    const stateLine = document.createElement('div');
+    const info = radarStateOf(agent, radarRows.get(String(agent.id)));
+    stateLine.className = `pc-state ${info.kind}`;
+    stateLine.title = info.title;
+    const dot = document.createElement('span');
+    dot.className = `radar-dot ${info.kind}`;
+    stateLine.appendChild(dot);
+    const stateWord = document.createElement('span');
+    stateWord.textContent = info.word;
+    stateLine.appendChild(stateWord);
+    card.appendChild(stateLine);
+
+    ui.podiumCards.appendChild(card);
+  });
+  if (!podiumSpoke) podiumSpoke = true;
 }
 
 function renderTable() {
@@ -4861,10 +5928,28 @@ function renderTable() {
   // two agents on the same profit keep the sheet's order and never swap between
   // reads. The sheet's own order stays one click away.
   const floorSort = String((state.settings && state.settings.floorSort) || 'rank');
-  const floorRows = (state.agents || []).slice();
+  const variant = String((state.settings && state.settings.floorVariant) || 'a') === 'b' ? 'b' : 'a';
+  let floorRows = (state.agents || []).slice();
   if (floorSort !== 'sheet') {
     floorRows.sort((a, b) => (Number(b.profit) || 0) - (Number(a.profit) || 0));
   }
+  // Variant B lifts the first three out of the list, so nobody is listed twice: the
+  // podium is always first to third by profit, and the table holds the rest.
+  if (variant === 'b') {
+    const podium = (state.agents || [])
+      .slice()
+      .sort((a, b) => (Number(b.profit) || 0) - (Number(a.profit) || 0))
+      .slice(0, 3);
+    const podiumIds = new Set(podium.map((agent) => String(agent.id)));
+    renderPodium(podium, placeById, variant, radarRows);
+    floorRows = floorRows.filter((agent) => !podiumIds.has(String(agent.id)));
+  } else {
+    renderPodium([], placeById, variant, radarRows);
+  }
+  renderFloorLegend(variant);
+  // The bars scale to the biggest figure on the floor, so two rows can be compared by
+  // eye without reading either number.
+  const widest = (state.agents || []).reduce((max, agent) => Math.max(max, Math.abs(Number(agent.profit) || 0)), 0);
   if (ui.floorSortRank) ui.floorSortRank.classList.toggle('active', floorSort !== 'sheet');
   if (ui.floorSortSheet) ui.floorSortSheet.classList.toggle('active', floorSort === 'sheet');
 
@@ -4888,7 +5973,7 @@ function renderTable() {
       ['id', agent.id],
       ['num', money(agent.revenue)],
       ['num', money(agent.cost)],
-      [`num ${Number(agent.profit) < 0 ? 'neg' : Number(agent.profit) > 0 ? 'pos' : ''}`, money(agent.profit)],
+      [`num col-profit ${Number(agent.profit) < 0 ? 'neg' : Number(agent.profit) > 0 ? 'pos' : ''}`, money(agent.profit)],
       ['num', money(agent.revPerHr)],
       ['num', agent.loginHrs == null ? '—' : Number(agent.loginHrs).toFixed(2)],
       ['num', agent.sales == null ? '—' : String(agent.sales)],
@@ -4901,15 +5986,38 @@ function renderTable() {
     place.textContent = spot ? String(spot) : '—';
     if (spot && spot <= 3) place.classList.add('podium');
     tr.appendChild(place);
+    let profitCell = null;
     cells.forEach(([cls, text]) => {
       const td = document.createElement('td');
       td.className = cls;
       td.textContent = text;
+      if (cls.includes('col-profit')) profitCell = td;
       tr.appendChild(td);
     });
 
+    // Variant B: the profit carries a bar under it, its length the size of the figure
+    // against the biggest one on the floor, so the gap between two rows is visible
+    // before either number is read.
+    if (variant === 'b' && profitCell) {
+      const value = Number(agent.profit) || 0;
+      const wrap = document.createElement('span');
+      wrap.className = 'profit-cell';
+      const num = document.createElement('span');
+      num.textContent = money(value);
+      const bar = document.createElement('span');
+      bar.className = `profit-bar${value < 0 ? ' neg' : value > 0 ? ' pos' : ''}`;
+      const fill = document.createElement('i');
+      fill.style.width = widest > 0 ? `${Math.min(100, (Math.abs(value) / widest) * 100).toFixed(1)}%` : '0%';
+      bar.appendChild(fill);
+      wrap.append(num, bar);
+      profitCell.textContent = '';
+      profitCell.appendChild(wrap);
+    }
+
     {
-      const nameCell = tr.children[0];
+      // by class, not by position: the place column comes first now, so children[0]
+      // is the rank and a badge appended to it reads as part of the place number.
+      const nameCell = tr.querySelector('.name');
       const counts = repeatedNames();
       const key = String(agent.name || '').trim().toLowerCase();
       if ((counts.get(key) || 0) > 1) {
@@ -4923,7 +6031,9 @@ function renderTable() {
 
     // His own row says so in a word, not only in a colour.
     if (ownId !== '' && String(agent.id) === ownId) {
-      const nameCell = tr.children[0];
+      // by class, not by position: the place column comes first now, so children[0]
+      // is the rank and a badge appended to it reads as part of the place number.
+      const nameCell = tr.querySelector('.name');
       if (nameCell) {
         const you = document.createElement('span');
         you.className = 'you-chip';
@@ -4933,7 +6043,9 @@ function renderTable() {
     }
 
     if (offShift) {
-      const nameCell = tr.children[0];
+      // by class, not by position: the place column comes first now, so children[0]
+      // is the rank and a badge appended to it reads as part of the place number.
+      const nameCell = tr.querySelector('.name');
       if (nameCell) {
         const chip = document.createElement('span');
         chip.className = 'offshift-chip';
@@ -4942,38 +6054,48 @@ function renderTable() {
       }
     }
 
+    // The mark beside the name. Variant A: one dot, its shape and colour both saying
+    // the state, the sentence behind it in the tooltip. Variant B: a colour on the
+    // left edge of the row instead, so the name line stays pure text.
     {
-      const mark = radarRows.get(String(agent.id));
-      const nameCell = tr.children[0];
-      if (mark && mark.stopped && nameCell) {
-        const chip = document.createElement('span');
-        chip.className = 'radar-chip';
-        // Say only what was measured: a time their numbers were seen to change, or,
-        // when we have never seen them move, the time we first read the sheet.
-        const age = mark.minutesSince == null ? '' : ` (${mark.minutesSince} min ago)`;
-        if (mark.seenMove && mark.lastMovedAt) {
-          chip.textContent = `stopped · last moved ${clockTime(mark.lastMovedAt)}`;
-          chip.title = `This agent's numbers have not changed since ${clockTime(mark.lastMovedAt)}${age}. A guess from the sheet, not a logout.`;
-        } else if (mark.firstSeenAt) {
-          chip.textContent = `stopped · no change since ${clockTime(mark.firstSeenAt)}`;
-          chip.title = `Their numbers have not changed since the app first read the sheet at ${clockTime(mark.firstSeenAt)}${age}; we have not seen them move. A guess from the sheet, not a logout.`;
-        } else {
-          chip.textContent = 'stopped';
-          chip.title = 'Numbers unchanged on the sheet. A guess from the sheet, not a logout.';
+      const info = radarStateOf(agent, radarRows.get(String(agent.id)));
+      if (variant === 'b') {
+        tr.classList.add(`state-${info.kind}`);
+        tr.title = `${info.title} Click to put this agent in the supporter field`;
+      } else {
+        // by class, not by position: the place column comes first now, so children[0]
+      // is the rank and a badge appended to it reads as part of the place number.
+      const nameCell = tr.querySelector('.name');
+        if (nameCell) {
+          const dot = document.createElement('span');
+          dot.className = `radar-dot ${info.kind}`;
+          dot.title = info.title;
+          dot.setAttribute('role', 'img');
+          dot.setAttribute('aria-label', info.word);
+          nameCell.appendChild(dot);
         }
-        nameCell.appendChild(chip);
       }
     }
 
+    // Performance is the sheet's own tier - gold, silver, bronze - and those words are
+    // not places. The podium owns the metal colours, so this column is grey text with
+    // a grey bar, and the tier's rank is read from the bar's length, not from a medal.
     const perf = document.createElement('td');
-    const pill = document.createElement('span');
-    const perfText = agent.performance || '—';
-    pill.className = 'pill';
-    if (/above/i.test(perfText)) pill.classList.add('above');
-    if (/below/i.test(perfText)) pill.classList.add('below');
-    if (offShift) pill.classList.add('off');
-    pill.textContent = perfText;
-    perf.appendChild(pill);
+    perf.className = 'col-perf-cell';
+    const tier = String(agent.performance || '').trim();
+    const tierRank = /^gold$/i.test(tier) ? 3 : /^silver$/i.test(tier) ? 2 : /^bronze$/i.test(tier) ? 1 : 0;
+    const tierWrap = document.createElement('span');
+    tierWrap.className = 'perf-tier';
+    // The words alone. Three small dashes beside a word did not read as a tier, and
+    // the sheet's own word is the fact; the colour of the row carries the rest.
+    const tierWord = document.createElement('span');
+    tierWord.className = 'perf-word';
+    tierWord.textContent = tier === '' ? '\u2014' : tier;
+    tierWrap.append(tierWord);
+    tierWrap.title = tierRank > 0
+      ? `The sheet's performance tier: ${tier}. It is not the floor rank - the podium marks the places.`
+      : 'The sheet has no performance tier for this agent.';
+    perf.appendChild(tierWrap);
     tr.appendChild(perf);
 
     const campaign = document.createElement('td');
@@ -4986,10 +6108,19 @@ function renderTable() {
   });
 
   ui.rows.appendChild(frag);
+  // The podium: in variant A the first three rows carry the colour of their place,
+  // once, when the tab opens; everyone below is still. In variant B those three are
+  // the cards above, so the table starts at fourth and nothing is listed twice.
+  if (variant === 'a') {
+    [...ui.rows.children].slice(0, 3).forEach((row, index) => {
+      row.classList.add(`podium-${index + 1}`);
+    });
+  }
   // The leaderboard is the sheet and only the sheet, so it says when it last read it.
   const readAt = state.lastFetch ? ` · sheet read ${clockTime(state.lastFetch)}` : '';
   const order = floorSort === 'sheet' ? 'in the sheet\u2019s own order' : 'first to last by profit';
-  ui.tableMeta.textContent = `${(state.agents || []).length} agents, ${order}${readAt} · click a row to put that agent in the supporter field`;
+  const above = variant === 'b' ? ' · the first three are above' : '';
+  ui.tableMeta.textContent = `${(state.agents || []).length} agents, ${order}${above}${readAt} · click a row to put that agent in the supporter field`;
 }
 
 /* ---------------------------------------------------------------- lists */
@@ -5288,95 +6419,187 @@ function renderCloud() {
   line.classList.toggle('cloud-pending', Boolean(data && data.pending));
 }
 
+/* ---------------------------------------------------------------- the More menu
+   Ali, Jan 2: thirteen tabs in a row is a crowd. The five he lives in stay in the bar;
+   the rest are one click away behind More, and nothing is removed. */
+/** The stale strip keeps its sentence one click away instead of always on screen. */
+function wireStaleToggle() {
+  const button = el('stale-toggle');
+  const detail = el('stale-detail');
+  if (!button || !detail || button.dataset.wired) return;
+  button.dataset.wired = '1';
+  button.addEventListener('click', () => {
+    const open = detail.classList.contains('hidden');
+    detail.classList.toggle('hidden', !open);
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    button.innerHTML = open ? 'Details &#9652;' : 'Details &#9662;';
+  });
+}
+
+/**
+ * The offer's instructions are what he reads while the customer is on the line, so the card
+ * shows three lines and opens the rest on a click. Ali, Jan 2: a sentence cut with an ellipsis
+ * is not an instruction. Clicking anywhere on the card that is not a tick button toggles it.
+ */
+function wireOfferExpand() {
+  const grid = document.getElementById('offers-grid');
+  if (!grid || grid.dataset.expandWired) return;
+  grid.dataset.expandWired = '1';
+  grid.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    if (target.closest('.tick') || target.closest('button') || target.closest('input')) return;
+    const box = target.closest('.offer-box');
+    if (!box) return;
+    box.classList.toggle('expanded');
+  });
+  grid.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const box = event.target && event.target.closest ? event.target.closest('.offer-box') : null;
+    if (!box) return;
+    event.preventDefault();
+    box.classList.toggle('expanded');
+  });
+}
+
+function wireNavMore() {
+  const button = el('nav-more');
+  const panel = el('nav-more-panel');
+  if (!button || !panel || button.dataset.wired) return;
+  button.dataset.wired = '1';
+  const close = () => {
+    panel.classList.add('hidden');
+    button.setAttribute('aria-expanded', 'false');
+    button.classList.remove('open');
+  };
+  const open = () => {
+    panel.classList.remove('hidden');
+    button.setAttribute('aria-expanded', 'true');
+    button.classList.add('open');
+  };
+  button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (panel.classList.contains('hidden')) open(); else close();
+  });
+  // A tab picked from the menu closes it; so does a click anywhere else, or Escape.
+  panel.addEventListener('click', (event) => {
+    if (event.target && event.target.closest && event.target.closest('.nav-item')) close();
+  });
+  document.addEventListener('click', (event) => {
+    if (panel.classList.contains('hidden')) return;
+    if (button.contains(event.target) || panel.contains(event.target)) return;
+    close();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') close();
+  });
+}
+
 function renderSupport() {
   if (!el('support-rows')) return;
+  wireNavMore();
+  wireOfferExpand();
+  wireStaleToggle();
   wireSupport();
   const data = (state && state.support) || null;
   const counts = (data && data.counts) || { asked: 0, waiting: 0, onSupport: 0, closed: 0, declined: 0 };
+  // The queue itself. Read once here: the table, the counts line and the empty
+  // state all have to agree, and a second read is how they stop agreeing.
+  const rows = (data && data.rows) || [];
 
-  el('support-meta').textContent = data
-    ? `${counts.asked} asked today · ${counts.waiting + counts.onSupport} still open`
-    : 'No support read yet';
-
-  // The orbit's figure: everyone still waiting on someone, and how many asked today.
-  const open = (counts.waiting || 0) + (counts.onSupport || 0);
-  if (el('support-open')) el('support-open').textContent = String(open);
-  // The chip carries the number the counts do not: how long the longest waiter
-  // has been waiting. The meta line already says how many asked.
-  const rowsNow = (data && data.rows) || [];
-  const oldest = rowsNow.reduce((max, row) => Math.max(max, Number(row.ageMinutes) || 0), 0);
-  if (el('support-asked-chip')) {
-    el('support-asked-chip').textContent = open > 0 && oldest > 0 ? `${duration(oldest)} waiting` : 'nobody waiting';
-  }
-
-  const box = el('support-counts');
-  box.innerHTML = '';
-  [
-    ['waiting', 'Waiting', counts.waiting],
-    ['onSupport', 'On support', counts.onSupport],
-    ['closed', 'Closed', counts.closed],
-    ['declined', 'Declined', counts.declined]
-  ].forEach(([key, label, value]) => {
-    const cell = document.createElement('div');
-    cell.className = `support-count support-count-${key}`;
-    const figure = document.createElement('b');
-    figure.textContent = String(value == null ? 0 : value);
-    const word = document.createElement('span');
-    word.textContent = label;
-    cell.append(figure, word);
-    box.appendChild(cell);
-  });
-
-  // This machine's own request: what it is, who has it, and since when.
+  // ---- the one thing: his own request, or the fact that he has none
   const ownBox = el('support-own');
-  ownBox.innerHTML = '';
   const mine = data && data.mine;
-  if (!data) {
-    ownBox.textContent = 'The support queue has not been read yet.';
-  } else if (!data.ownId) {
-    ownBox.textContent = 'Confirm your agent number on the Dashboard first, so the app knows who is asking.';
-  } else if (mine && (mine.status === 'reported' || mine.status === 'approved')) {
-    const line = document.createElement('p');
-    line.className = 'support-own-line';
-    if (mine.status === 'reported') {
-      line.textContent = `You asked for support at ${clockTime(mine.reportedAt)} (ticket ${mine.ticketId}). Nobody has taken it yet.`;
-    } else {
-      const who = mine.supporterName || `agent ${mine.supporterId}`;
-      line.textContent = `Your supporter is ${who}, from ${clockTime(mine.approvedAt)} (ticket ${mine.ticketId}).`;
-    }
-    ownBox.appendChild(line);
-  } else {
-    const last = document.createElement('p');
-    last.className = 'support-own-line';
-    if (mine && mine.status === 'declined') {
-      last.textContent = `Your last request was declined at ${clockTime(mine.declinedAt)}: ${mine.declineReason || 'no reason given'}.`;
-    } else if (mine && mine.status === 'added') {
-      last.textContent = 'Your last request closed: it is on the master sheet.';
-    } else {
-      last.textContent = 'You have not asked for support today.';
-    }
+  const open = (counts.waiting || 0) + (counts.onSupport || 0);
+  if (ownBox) {
+    ownBox.textContent = '';
+    const head = document.createElement('p');
+    head.className = 'support-state';
+    const note = document.createElement('p');
+    note.className = 'support-state-note';
     const ask = document.createElement('button');
     ask.type = 'button';
     ask.id = 'support-ask';
-    ask.className = 'btn';
+    ask.className = 'btn btn-gold';
     ask.textContent = 'Ask for support';
-    ask.addEventListener('click', async () => {
-      ask.disabled = true;
-      try {
-        await api.raiseSupport({});
-      } finally {
-        ask.disabled = false;
+    let canAsk = false;
+
+    if (!data) {
+      head.textContent = 'The support queue has not been read yet';
+      note.textContent = 'Nothing here is a zero: the queue simply has not answered.';
+    } else if (!data.ownId) {
+      head.textContent = 'Your agent number is not set';
+      note.textContent = 'Confirm your number on the Dashboard so the app knows who is asking.';
+    } else if (mine && (mine.status === 'reported' || mine.status === 'approved')) {
+      // A live ticket is the hero: its number, its state, and since when.
+      head.textContent = mine.status === 'reported'
+        ? `Ticket ${mine.ticketId} \u00b7 waiting for someone`
+        : `Ticket ${mine.ticketId} \u00b7 with ${mine.supporterName || `agent ${mine.supporterId}`}`;
+      const since = mine.status === 'reported' ? mine.reportedAt : mine.approvedAt;
+      note.textContent = since ? `Since ${clockTime(since)}.` : '';
+    } else {
+      head.textContent = 'No open request';
+      canAsk = true;
+      if (mine && mine.status === 'declined') {
+        note.textContent = `Your last request was declined at ${clockTime(mine.declinedAt)}: ${mine.declineReason || 'no reason given'}.`;
+      } else if (mine && mine.status === 'added') {
+        note.textContent = 'Your last request closed: it is on the master sheet.';
+      } else {
+        note.textContent = 'You have not asked for support today.';
       }
-    });
-    ownBox.append(last, ask);
+    }
+    ownBox.append(head);
+    if (note.textContent) ownBox.append(note);
+    if (canAsk) {
+      ask.addEventListener('click', async () => {
+        ask.disabled = true;
+        try {
+          await api.raiseSupport({});
+        } finally {
+          ask.disabled = false;
+        }
+      });
+      ownBox.append(ask);
+    }
   }
 
-  // The floor's queue.
-  const rows = (data && data.rows) || [];
+  // ---- one thin line: only the counts that are not zero
+  const line = el('support-counts');
+  if (line) {
+    const bits = [];
+    if (counts.waiting) bits.push(`${counts.waiting} waiting`);
+    if (counts.onSupport) bits.push(`${counts.onSupport} on support`);
+    if (counts.closed) bits.push(`${counts.closed} closed`);
+    if (counts.declined) bits.push(`${counts.declined} declined`);
+    line.textContent = !data
+      ? ''
+      : bits.length
+        ? `Today \u00b7 ${bits.join(' \u00b7 ')}`
+        : 'Today \u00b7 nothing asked, nobody waiting';
+  }
+
+  // ---- the agent he works for: one row, the form behind a button
+  if (el('supporter-who')) {
+    const name = ((ui.supporterName && ui.supporterName.textContent) || '').trim();
+    const set = Boolean(name) && name !== '\u2014';
+    el('supporter-who').textContent = set ? name : 'not set';
+    if (el('supporter-toggle')) el('supporter-toggle').textContent = set ? 'Change' : 'Set';
+    const toggle = el('supporter-toggle');
+    if (toggle && !toggle.dataset.wired) {
+      toggle.dataset.wired = '1';
+      toggle.addEventListener('click', () => {
+        const form = el('supporter-form');
+        if (form) form.classList.toggle('hidden');
+      });
+    }
+  }
+
   const body = el('support-rows');
   body.innerHTML = '';
   el('support-empty').classList.toggle('hidden', rows.length > 0);
-  el('support-queue-meta').textContent = rows.length ? `${rows.length} today` : '—';
+  // Nothing asked yet: the line above already says so, and a 0 here would be a
+  // second way of saying it. One statement, not two.
+  el('support-queue-meta').textContent = rows.length ? `${rows.length} today` : '';
   rows.forEach((row) => {
     const tr = document.createElement('tr');
     tr.className = `support-row support-row-${row.status}`;
@@ -5646,13 +6869,18 @@ function renderDrive() {
     const nameNode = el(`drive-name-${role}`);
     if (!nameNode) return;
     const file = files[role] || {};
-    nameNode.textContent = file.id ? file.name || file.id : 'Not chosen yet';
+    nameNode.textContent = file.id ? file.name || file.id : '';
     nameNode.classList.toggle('chosen', Boolean(file.id));
   });
   const meta = el('drive-meta');
   if (meta) {
     const chosen = DRIVE_ROLES.filter((role) => files[role] && files[role].id).length;
-    meta.textContent = chosen === 0 ? 'Nothing chosen yet' : `${chosen} of ${DRIVE_ROLES.length} chosen`;
+    const missing = DRIVE_ROLES.length - chosen;
+    meta.textContent = missing === 0
+      ? `all ${DRIVE_ROLES.length} chosen`
+      : missing === DRIVE_ROLES.length
+        ? `${missing} sheets not chosen yet`
+        : `${missing} of ${DRIVE_ROLES.length} sheets not chosen yet`;
   }
   const ask = el('drive-ask');
   if (ask) {
@@ -5873,12 +7101,17 @@ function render(next) {
   renderOffersTab();
   renderAuthGate();
   renderBand();
+  // Trial data is announced at the top of the window, not only in the footer line.
+  if (ui.trialStrip) {
+    const trial = Boolean(state && state.settings && state.settings.trial);
+    ui.trialStrip.classList.toggle('hidden', !trial);
+  }
   renderSession();
   renderGoogleSetup();
   renderLog();
   renderUnlockLog();
   renderDailyOffers();
-  renderChat();
+  renderChallenge();
   renderAchievements();
   renderLedger();
   renderProfile();
@@ -5907,6 +7140,8 @@ function render(next) {
     emptyText: 'No one below the target.',
     distanceTo: Number(state.threshold) || 50
   });
+
+  renderDashBoard();
 
   const stamp = state.lastFetch ? `Last updated ${clockTime(state.lastFetch)}` : 'Not read yet';
   const topStamp = document.getElementById('top-profit-stamp');
@@ -5939,7 +7174,7 @@ function render(next) {
 
   const soundOn = state.settings.soundEnabled !== false;
   ui.soundToggle.textContent = soundOn ? 'Sound: on' : 'Muted';
-  applyTheme(state && state.settings ? state.settings.theme : 'tanis');
+  applyTheme(state && state.settings ? state.settings.theme : THEMES[0]);
   applyMotionMode(state && state.settings ? state.settings.motion : 'full');
   const motionSelect = el('set-motion');
   if (motionSelect && state && state.settings) motionSelect.value = state.settings.motion || 'full';
@@ -5968,6 +7203,10 @@ function render(next) {
   ui.updateBadge.className = `chip ${updater.configured ? 'on' : ''}`;
   ui.updateBadge.title = updater.message || '';
   if (state.updateLabel) {
+    // Only when he is looking at the window: in the background the OS notification
+    // makes the sound, and two sounds for one update is one too many.
+    if (lastUpdateLabel && lastUpdateLabel !== state.updateLabel && document.hasFocus()) sounds.bell();
+    lastUpdateLabel = state.updateLabel;
     const fresh = state.sheetFreshness;
     if (fresh) {
       ui.footerUpdate.textContent = fresh.stale
@@ -6944,12 +8183,30 @@ if (api.onSupporterCrossed) {
 })();
 
 function applyBrandLogo() {
-  const loaded = ui.brandLogo.complete && ui.brandLogo.naturalWidth > 0;
-  ui.brandLogo.hidden = !loaded;
-  ui.brandWordmark.hidden = loaded;
+  if (!ui.brandLogo || !ui.brandWordmark) return;
+  // The white theme gets the full-colour logo; every dark theme gets the knockout
+  // one. A slot that has no file is skipped, and the wordmark covers for it, so a
+  // half-finished rebrand never leaves an empty corner.
+  const light = (document.body.dataset.theme || 'black') === 'white';
+  const prefer = light ? ui.brandLogo : ui.brandLogoLight;
+  const other = light ? ui.brandLogoLight : ui.brandLogo;
+  const has = (node) => Boolean(node && node.complete && node.naturalWidth > 0);
+  const shown = has(prefer) ? prefer : has(other) ? other : null;
+  if (ui.brandLogo) ui.brandLogo.hidden = shown !== ui.brandLogo;
+  if (ui.brandLogoLight) ui.brandLogoLight.hidden = shown !== ui.brandLogoLight;
+  ui.brandWordmark.hidden = Boolean(shown);
+  // The sign-in and agent-confirm marks carry the same rule, so the full-colour logo
+  // never lands on a dark page and the knockout never lands on a light one.
+  const file = light ? 'assets/logo.png' : 'assets/logo-light.png';
+  document.querySelectorAll('.auth-logo, .gate-logo').forEach((node) => {
+    if (!node.src.endsWith(file)) node.src = file;
+  });
 }
-ui.brandLogo.addEventListener('load', applyBrandLogo);
-ui.brandLogo.addEventListener('error', applyBrandLogo);
+[ui.brandLogo, ui.brandLogoLight].forEach((node) => {
+  if (!node) return;
+  node.addEventListener('load', applyBrandLogo);
+  node.addEventListener('error', applyBrandLogo);
+});
 applyBrandLogo();
 
 (async function init() {
@@ -6963,3 +8220,32 @@ applyBrandLogo();
     if (ui.status) ui.status.textContent = 'Reading the sheet…';
   }
 })();
+
+/* ------------------------------------------------------------ settings rail */
+
+// Settings is a set of categories: the rail names them all and one panel is open.
+// Delegated from the document so a re-render of the panel never loses the binding.
+function applySettingsCat(cat) {
+  const wanted = cat || 'connection';
+  document.querySelectorAll('#set-rail .set-rail-item').forEach((item) => {
+    const on = item.dataset.cat === wanted;
+    item.classList.toggle('on', on);
+    item.setAttribute('aria-current', on ? 'page' : 'false');
+  });
+  // Every panel that belongs to the category opens together: the connection category
+  // is the state line AND the card under it, and showing half a category was what made
+  // the tab open on a heading with nothing beneath it.
+  document.querySelectorAll('#set-panels [data-cat]').forEach((panel) => panel.classList.toggle('on', panel.dataset.cat === wanted));
+  // The last panel of the category takes the rest of the column: a category that
+  // ends halfway up the screen reads as a page that stopped, not as a screen.
+  document.querySelectorAll('#set-panels [data-cat]').forEach((panel) => panel.classList.remove('set-stretch'));
+  const openPanels = [...document.querySelectorAll('#set-panels [data-cat].on')];
+  if (openPanels.length) openPanels[openPanels.length - 1].classList.add('set-stretch');
+}
+
+document.addEventListener('click', (event) => {
+  if (!event.target || !event.target.closest) return;
+  const rail = event.target.closest('.set-rail-item');
+  if (rail) { applySettingsCat(rail.dataset.cat); return; }
+
+});

@@ -15,7 +15,6 @@
 const motion = (() => {
   const SPEED = 1;
   const lastValues = new WeakMap();
-  const seen = new Set();
   const cooldowns = new Map();
   let lastCueAt = 0;
 
@@ -129,18 +128,19 @@ const motion = (() => {
   }
 
   /** The entrance runs once per view per session; a second visit gets a plain fade. */
+  // The entrance belongs to the tab being opened, not to the session: every time a
+  // tab is chosen the cards and rows arrive again. A data refresh never comes
+  // through here, so a value that changes while he is standing on the tab stays
+  // still. Reduced motion shows the finished state with no movement at all.
   function enterOnce(viewEl, key) {
     if (!viewEl) return;
-    if (seen.has(key)) {
-      viewEl.classList.remove('is-entering');
-      animate(viewEl, [{ opacity: 0 }, { opacity: 1 }], { duration: dur('dur-1', 120) });
-      return;
-    }
-    seen.add(key);
+    viewEl.classList.remove('is-entering');
+    if (reduced()) return;
+    void viewEl.offsetWidth;
     viewEl.classList.add('is-entering');
-    const done = () => viewEl.classList.remove('is-entering');
-    viewEl.addEventListener('animationend', done, { once: true });
-    setTimeout(done, 600);
+    // The entrance has one clock, not the first animation that happens to end:
+    // a card finishing at 220ms must not cut the ring's 760ms draw short.
+    setTimeout(() => viewEl.classList.remove('is-entering'), 1300);
   }
 
   /**

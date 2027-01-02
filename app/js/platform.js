@@ -26,6 +26,10 @@
   // The engine's startup runs inside this page; when it throws, the screen shows an
   // empty app and nothing says why. Keep the reason where it can be read.
   window.__TS_ERRORS = [];
+  document.addEventListener('DOMContentLoaded', () => {
+    try { offerSheetLink(); } catch { /* the screen must not fail for this */ }
+  });
+
   window.addEventListener('error', (event) => {
     try {
       window.__TS_ERRORS.push(`${event.message} @ ${event.filename}:${event.lineno}`);
@@ -46,7 +50,7 @@
   // A page has no process, so give it the smallest one that satisfies it.
   window.process = window.process || { argv: [], env: {}, platform: 'browser', pid: 1, versions: {} };
 
-  const VERSION = window.__TS_VERSION || "0.8.29";
+  const VERSION = window.__TS_VERSION || "0.8.30";
   // The page says what it is: the renderer uses this to skip the Google door, which
   // the browser build does not need because it reads the public sheet.
   window.__TS_WEB = true;
@@ -207,6 +211,67 @@
     return error;
   }
 
+
+  /* ------------------------------------------------------- the sheet link */
+
+  // A published page carries no sheet address. The reader pastes their own link once
+  // and this browser remembers it. Only the address and the two tab ids are kept:
+  // nothing else about the sheet is stored here.
+  const SHEET_KEY = 'ts-sheet-link';
+
+  function parseSheetLink(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    const id = (raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]{20,})/) || [])[1]
+      || (raw.match(/^([a-zA-Z0-9-_]{20,})$/) || [])[1];
+    if (!id) return null;
+    const gid = (raw.match(/[#&?]gid=([0-9]+)/) || [])[1] || '';
+    return { sheetId: id, sheetGid: gid, salesGid: '' };
+  }
+
+  function savedSheet() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SHEET_KEY) || 'null');
+      if (saved && saved.sheetId) return saved;
+    } catch {
+      /* a broken value is no value */
+    }
+    return {};
+  }
+
+  function sheetIsSet() {
+    const base = window.__TS_SHEET_CONFIG || {};
+    return Boolean((base.sheetId || '') || savedSheet().sheetId);
+  }
+
+  // The first time the page is opened with no sheet, the Connection screen asks for
+  // the link in the place the desktop build shows the file picker.
+  function offerSheetLink() {
+    if (sheetIsSet()) return;
+    const host = document.getElementById('set-sec-connection');
+    if (!host || host.querySelector('.ts-sheet-form')) return;
+    const form = document.createElement('div');
+    form.className = 'ts-sheet-form';
+    form.innerHTML =
+      '<p class="ts-sheet-title">Your sheet</p>' +
+      '<p class="ts-sheet-note">Paste the link of your Google Sheet. This page carries no sheet of its own, and the link stays in this browser.</p>' +
+      '<div class="ts-sheet-row"><input class="ts-sheet-input" type="url" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…" aria-label="Your sheet link" />' +
+      '<button class="btn primary ts-sheet-save" type="button">Use this sheet</button></div>' +
+      '<p class="ts-sheet-error" role="alert"></p>';
+    host.prepend(form);
+    const input = form.querySelector('.ts-sheet-input');
+    const error = form.querySelector('.ts-sheet-error');
+    form.querySelector('.ts-sheet-save').addEventListener('click', () => {
+      const parsed = parseSheetLink(input.value);
+      if (!parsed) {
+        error.textContent = 'That is not a Google Sheets link.';
+        return;
+      }
+      localStorage.setItem(SHEET_KEY, JSON.stringify(parsed));
+      location.reload();
+    });
+  }
+
   const openFiles = new Map();
   let nextFd = 3;
 
@@ -221,8 +286,12 @@
       // page cannot read a file next to the code. The build writes the handful of
       // values the app needs into the page, and they are served here as the file the
       // engine expects to find beside itself.
-      if (/sheet-config\.json$/.test(n) && window.__TS_SHEET_CONFIG) {
-        return JSON.stringify(window.__TS_SHEET_CONFIG);
+      if (/sheet-config\.json$/.test(n)) {
+        // The page carries no sheet address. Whoever opens it pastes their own sheet
+        // link once, it is kept in this browser, and the engine reads it here as the
+        // file it expects to find beside itself. A published page must never name a
+        // sheet that is not the reader's.
+        return JSON.stringify(Object.assign({}, window.__TS_SHEET_CONFIG || {}, savedSheet()));
       }
       if (n in files) return files[n];
       if (window.__TS_ASSETS && window.__TS_ASSETS[n] !== undefined) {
